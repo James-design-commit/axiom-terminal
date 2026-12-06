@@ -753,6 +753,7 @@ var BK=[{"s":"FXStreet","c":"#22d3ee","t":"Japan’s Katayama signals bold FX ac
 (function(){
 var SRC=[['ING','#ff9f43'],['MUFG','#ff5d6e'],['investingLive','#4fa3ff'],['Pound Sterling','#a78bfa'],['FXStreet','#22d3ee']];
 var FIL='all';
+BK.sort(function(a,b){return String(b.d||'').localeCompare(String(a.d||''));});
 function ago(d){if(!d)return '';var t=(Date.now()-new Date(d))/1000;if(t<60)return 'à l\'instant';if(t<3600)return Math.round(t/60)+' min';if(t<86400)return Math.round(t/3600)+' h';var j=Math.round(t/86400);return j+' j';}
 function col(s){for(var i=0;i<SRC.length;i++)if(SRC[i][0]===s)return SRC[i][1];return '#8b95a5';}
 function render(){
