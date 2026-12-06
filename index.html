@@ -1137,5 +1137,41 @@ tbody tr:hover{background:rgba(255,255,255,.022)}
   setTimeout(refresh,1200); setInterval(refresh,60000);
 })();
 </script>
+<script>
+(function(){
+function fmt(x,dec){ if(x==null) return "\u2014"; var n=Math.abs(x)>=1000?Math.round(x).toLocaleString("fr-FR"):x.toFixed(dec); return n; }
+function el(txt){ var s=document.createElement("span"); s.textContent=txt; return s; }
+var bar=document.createElement("div");
+bar.id="fredstrip";
+bar.style.cssText="position:sticky;top:0;z-index:99999;display:flex;gap:14px;align-items:center;height:26px;padding:0 10px;background:#0B0B0C;border-bottom:1px solid #3A3115;font:10px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:#8A8A8A;letter-spacing:.06em;overflow-x:auto;white-space:nowrap";
+var tag=document.createElement("b"); tag.textContent="FRED"; tag.style.color="#F5C518"; bar.appendChild(tag);
+document.body.insertBefore(bar, document.body.firstChild);
+var ids=[["us_10y","10Y","%",2],["spread_2s10s","2s10s","pb",2],["nfci","NFCI","",2],["net_liq","Liquidit\u00e9","Md$",0]];
+Promise.all(ids.map(function(x){ return fetch("data/"+x[0]+".json",{cache:"no-store"}).then(function(r){return r.json()}).catch(function(){return null}); }))
+.then(function(res){
+  var ok=0, last="";
+  res.forEach(function(j,i){
+    if(!j||!j.points||!j.points.length) return;
+    ok++;
+    var v=j.points[j.points.length-1][1];
+    var sp=document.createElement("span");
+    sp.innerHTML="<b style='color:#8A8A8A;font-weight:500'>"+ids[i][1]+"</b> <b style='color:#E8E6DF;font-weight:600'>"+fmt(v,ids[i][3])+"</b> <span style='color:#6f6f6f'>"+ids[i][2]+" \u00b7 "+j.as_of+"</span>";
+    bar.appendChild(sp);
+    if(j.generated_at) last=j.generated_at;
+  });
+  if(ok){
+    var m=document.createElement("span");
+    m.textContent="maj "+(last?last.slice(0,16).replace("T"," ")+"Z":"");
+    m.style.color="#6f6f6f"; bar.appendChild(m);
+    var a=document.createElement("a");
+    a.href="https://fred.stlouisfed.org/"; a.target="_blank"; a.rel="noopener";
+    a.textContent="source"; a.style.color="#6f6f6f"; a.style.textDecoration="underline"; a.style.marginLeft="auto";
+    bar.appendChild(a);
+  } else {
+    bar.appendChild(el("FRED indisponible"));
+  }
+});
+})();
+</script>
 </body>
 </html>
