@@ -1,6 +1,6 @@
 import json, os, re, urllib.parse, urllib.request, xml.etree.ElementTree as ET
 from email.utils import parsedate_to_datetime
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 
 DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data")
 OUT = os.path.join(DATA, "banks.json")
@@ -13,7 +13,7 @@ FEEDS = [
     ("https://www.poundsterlinglive.com/news?format=feed&type=rss", "Pound Sterling"),
     ("https://news.google.com/rss/search?q=site%3Amufgresearch.com&hl=en-US&gl=US&ceid=US%3Aen", "MUFG"),
     ("https://www.fxstreet.com/rss/news", "FXStreet"),
-    ("https://www.bing.com/news/search?q=site%3Afxstreet.com&format=RSS", "FXStreet"),
+    ("https://www.bing.com/news/search?q=site%3Afxstreet.com&format=RSS", "FXStreet", 8),
 ]
 
 TAG = re.compile(r"<[^>]+>")
@@ -83,7 +83,9 @@ def via_proxy(url):
 
 def main():
     items, seen, notes = [], set(), []
-    for url, src in FEEDS:
+    for entry in FEEDS:
+        url, src = entry[0], entry[1]
+        off = entry[2] if len(entry) > 2 else 0
         rows, how = [], "direct"
         try:
             rows = parse(get(url, "application/rss+xml, application/xml, text/xml, */*"))
@@ -101,6 +103,12 @@ def main():
                 continue
             seen.add(r["l"])
             r["s"] = src
+            if off and r.get("d"):
+                try:
+                    t2 = datetime.fromisoformat(r["d"].replace("Z", "+00:00")) + timedelta(hours=off)
+                    r["d"] = t2.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
+                except Exception:
+                    pass
             items.append(r)
             n += 1
         print("feed %s (%s) %d -> %d" % (src, how, len(rows), n), flush=True)
