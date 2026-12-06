@@ -1432,7 +1432,7 @@ function wbView(root){
       var d=(pv&&p&&p.v!=null&&pv.v!=null)?(p.v-pv.v):null;
       return '<div class="te-c"><span>'+nom+'</span><b>'+fmt(p.v,1)+u+'</b><i class="'+(d==null?'':(d<0?'neg':'pos'))+'">'+(d==null?'':'('+(d>=0?'+':'')+fmt(d,1)+')')+'</i><em>'+p.y+'</em></div>';
     }
-    root.querySelector("#mwKpi").innerHTML=kpi("Croissance",lg,"%",lg?lg.v:null)+kpi("Inflation",li,"%",li?li.v:null)+kpi("Chômage",lu,"%",lu?lu.v:null);
+    root.querySelector("#mwKpi").innerHTML=kpi("Croissance",lg,pg,"%")+kpi("Inflation",li,pi,"%")+kpi("Chômage",lu,pu,"%");
     var txt="";
     if(lg&&c.contrib.length){
       var r=c.contrib[c.contrib.length-1];
@@ -1478,7 +1478,7 @@ function wbView(root){
       cut=cut-5*365.25*864e5;
       var ser=[{name:"Inflation",color:"#e9eef4",pts:head.points.filter(function(p){return Date.parse(p[0])>=cut;}).map(function(p){return [Date.parse(p[0]),p[1]];})}];
       if(core)ser.push({name:"Sous-jacente",color:"#34d3d3",pts:core.points.filter(function(p){return Date.parse(p[0])>=cut;}).map(function(p){return [Date.parse(p[0]),p[1]];})});
-      box.innerHTML='<div class="mw-cap" style="margin-top:10px">Inflation annuelle vs sous-jacente (%) · survolez</div><div id="mwInflPlot"></div>';
+      box.innerHTML='<div class="mw-cap" style="margin-top:10px">Inflation annuelle vs sous-jacente (%) · dernière publication '+head.as_of+' · survolez</div><div id="mwInflPlot"></div>';
       draw(box.querySelector("#mwInflPlot"),ser,{unit:" %",dec:1,xfmt:function(t){return new Date(t).toLocaleDateString("fr-FR",{month:"short",year:"2-digit"});}});
     });
   }
