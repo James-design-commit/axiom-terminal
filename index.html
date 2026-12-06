@@ -1473,6 +1473,18 @@ function wbView(root){
       get("data/core_"+code+".json").catch(function(){return null;})
     ]).then(function(a){
       var head=a[0],core=a[1];
+      var ptsM=head.points||[];
+      if(ptsM.length){
+        var lp=ptsM[ptsM.length-1],pv=ptsM.length>12?ptsM[ptsM.length-13]:null;
+        var cs=root.querySelectorAll("#mwKpi .te-c");
+        if(cs.length>1){
+          var bb=cs[1].querySelector("b"),ee=cs[1].querySelector("em"),ii=cs[1].querySelector("i");
+          bb.textContent=fmt(lp[1],1)+"%";ee.textContent=lp[0].slice(0,7);
+          if(pv){var dd=lp[1]-pv[1];ii.className=dd<0?"neg":"pos";ii.textContent="("+(dd>=0?"+":"")+fmt(dd,1)+")";}
+          var sm=root.querySelector("#mwSum");
+          if(sm)sm.textContent=sm.textContent.replace(/ Inflation annuelle à [^.]*\./," Inflation mensuelle à "+fmt(lp[1],1)+" % ("+lp[0].slice(0,7)+").");
+        }
+      }
       if(!head){box.innerHTML='<div class="md-empty">[À VÉRIFIER] inflation mensuelle non publiée pour cette économie</div>';return;}
       var cut=Date.parse(head.points[head.points.length-1][0]);
       cut=cut-5*365.25*864e5;
