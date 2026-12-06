@@ -1,10 +1,11 @@
-import json, os, re, urllib.request, xml.etree.ElementTree as ET
+import json, os, re, urllib.parse, urllib.request, xml.etree.ElementTree as ET
 from email.utils import parsedate_to_datetime
 from datetime import datetime, timezone
 
 DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data")
 OUT = os.path.join(DATA, "banks.json")
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
+PROXY = "https://api.rss2json.com/v1/api.json?count=30&rss_url="
 
 FEEDS = [
     ("https://think.ing.com/rss/", "ING"),
@@ -16,6 +17,7 @@ FEEDS = [
 ]
 
 TAG = re.compile(r"<[^>]+>")
+CAP = 30
 
 
 def clean(s, n=240):
@@ -30,18 +32,20 @@ def iso(d):
     if not d:
         return None
     d = d.strip()
-    try:
-        return parsedate_to_datetime(d).astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
-    except Exception:
-        pass
-    try:
-        return datetime.fromisoformat(d.replace("Z", "+00:00")).astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
-    except Exception:
-        return None
+    for fn in (lambda x: parsedate_to_datetime(x),
+               lambda x: datetime.fromisoformat(x.replace("Z", "+00:00"))):
+        try:
+            v = fn(d)
+            if v.tzinfo is None:
+                v = v.replace(tzinfo=timezone.utc)
+            return v.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
+        except Exception:
+            pass
+    return None
 
 
-def fetch(url):
-    req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "application/rss+xml, application/xml, text/xml, */*"})
+def get(url, accept):
+    req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": accept})
     with urllib.request.urlopen(req, timeout=60) as r:
         return r.read()
 
@@ -50,12 +54,8 @@ def parse(raw):
     root = ET.fromstring(raw)
     out = []
     for it in root.iter("item"):
-        out.append({
-            "t": clean((it.findtext("title") or ""), 300),
-            "l": (it.findtext("link") or "").strip(),
-            "d": iso(it.findtext("pubDate")),
-            "x": clean(it.findtext("description") or ""),
-        })
+        out.append({"t": clean(it.findtext("title") or "", 300), "l": (it.findtext("link") or "").strip(),
+                    "d": iso(it.findtext("pubDate")), "x": clean(it.findtext("description") or "")})
     if out:
         return out
     ns = "{http://www.w3.org/2005/Atom}"
@@ -65,42 +65,56 @@ def parse(raw):
             if ln.get("rel") in (None, "alternate"):
                 link = ln.get("href") or ""
                 break
-        out.append({
-            "t": clean(it.findtext(ns + "title") or "", 300),
-            "l": link,
-            "d": iso(it.findtext(ns + "published") or it.findtext(ns + "updated")),
-            "x": clean(it.findtext(ns + "summary") or it.findtext(ns + "content") or ""),
-        })
+        out.append({"t": clean(it.findtext(ns + "title") or "", 300), "l": link,
+                    "d": iso(it.findtext(ns + "published") or it.findtext(ns + "updated")),
+                    "x": clean(it.findtext(ns + "summary") or "")})
     return out
 
 
+def via_proxy(url):
+    raw = get(PROXY + urllib.parse.quote(url, safe=""), "application/json")
+    j = json.loads(raw.decode("utf-8", "replace"))
+    rows = []
+    for it in j.get("items") or []:
+        rows.append({"t": clean(it.get("title") or "", 300), "l": (it.get("link") or "").strip(),
+                     "d": iso(it.get("pubDate")), "x": clean(it.get("description") or "")})
+    return rows
+
+
 def main():
-    items, seen, fails = [], set(), []
+    items, seen, notes = [], set(), []
     for url, src in FEEDS:
+        rows, how = [], "direct"
         try:
-            rows = parse(fetch(url))
+            rows = parse(get(url, "application/rss+xml, application/xml, text/xml, */*"))
         except Exception as e:
-            fails.append("%s: %s" % (src, e))
-            continue
+            notes.append("%s direct: %s" % (src, str(e)[:80]))
+        if not rows:
+            try:
+                rows = via_proxy(url)
+                how = "relais"
+            except Exception as e:
+                notes.append("%s relais: %s" % (src, str(e)[:80]))
         n = 0
-        for r in rows:
-            if not r["l"] or not r["t"] or r["l"] in seen:
+        for r in sorted(rows, key=lambda r: r.get("d") or "", reverse=True):
+            if not r["l"] or not r["t"] or r["l"] in seen or n >= CAP:
                 continue
             seen.add(r["l"])
             r["s"] = src
             items.append(r)
             n += 1
-        print("feed", src, len(rows), "->", n, flush=True)
+        print("feed %s (%s) %d -> %d" % (src, how, len(rows), n), flush=True)
     if not items:
-        print("aucun element, fichier conserve", fails, flush=True)
+        print("aucun element, fichier conserve", notes, flush=True)
         return
     items.sort(key=lambda r: r.get("d") or "", reverse=True)
     payload = {"updated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "items": items[:120]}
     with open(OUT, "w") as f:
         json.dump(payload, f, ensure_ascii=False, separators=(",", ":"))
-    print("banks.json", len(payload["items"]), "elements", payload["updated"], flush=True)
-    if fails:
-        print("echecs", fails, flush=True)
+    srcs = sorted(set(i["s"] for i in payload["items"]))
+    print("banks.json", len(payload["items"]), "elements", srcs, flush=True)
+    if notes:
+        print("notes", notes, flush=True)
 
 
 if __name__ == "__main__":
