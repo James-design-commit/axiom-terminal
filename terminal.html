@@ -23,14 +23,14 @@ a{color:var(--lab);text-decoration:none}
 .nv.active{color:var(--gold);border-left-color:var(--gold);background:#12100a}
 .nv.all{border:1px solid var(--line);border-left:2px solid transparent;margin:4px 8px;width:calc(100% - 16px);text-align:center;color:var(--gold)}
 .nv.all.active{border-color:var(--gold)}
-main{position:relative;height:100%;overflow:hidden}
+main{position:relative;height:100%;overflow:hidden;display:flex;flex-direction:column;min-height:0}
 .view{display:none!important}
 .view.active{display:block!important}
-#view-macro.active{display:grid!important;grid-template-columns:1fr 1.15fr 1fr;gap:8px;padding:8px;height:100%;overflow:hidden}
+#view-macro.active{display:grid!important;grid-template-columns:1fr 1.15fr 1fr;grid-template-rows:minmax(0,1fr);gap:8px;padding:8px;flex:1 1 auto;min-height:0;overflow:hidden}
 #filterbar{display:none;align-items:center;gap:10px;padding:5px 8px;margin:8px 8px 0;border:1px solid var(--gold);background:#12100a;font-size:10px;letter-spacing:.06em;color:var(--gold)}
 #filterbar.on{display:flex}
 #filterbar button{background:none;border:1px solid var(--gold);color:var(--gold);font:inherit;font-size:9px;padding:2px 6px;cursor:pointer}
-.col{min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding-right:2px}
+.col{height:100%;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:8px;padding-right:2px}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:2px;position:relative;flex:0 0 auto}
 .panel::before{content:"";position:absolute;inset:0;pointer-events:none;
 background:linear-gradient(var(--line),var(--line)) 0 0/6px 1px no-repeat,
@@ -49,16 +49,16 @@ linear-gradient(var(--line),var(--line)) 100% 100%/1px 6px no-repeat}
 .pb{padding:8px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .grid1{display:grid;grid-template-columns:1fr;gap:6px}
-.tile{border:1px solid var(--line);border-radius:2px;background:#070708;padding:6px 8px;min-width:0}
+.tile{border:1px solid var(--line);border-radius:2px;background:#070708;padding:6px 8px;min-width:0;overflow:hidden}
 .tl{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:600;color:var(--txt);white-space:nowrap;overflow:hidden}
 .tl .nm{overflow:hidden;text-overflow:ellipsis}
 .stale{color:var(--amber);border:1px solid var(--amber);font-size:8px;padding:0 3px;letter-spacing:.06em;margin-left:auto}
 .closed{color:var(--lab);border:1px solid #2a2a2a;font-size:8px;padding:0 3px;letter-spacing:.06em;margin-left:auto}
-.tv{display:flex;align-items:flex-end;gap:6px;margin:2px 0 1px}
-.tv .val{font-size:18px;font-variant-numeric:tabular-nums;letter-spacing:-.01em;white-space:nowrap}
-.tv small{font-size:10px;color:var(--lab);padding-bottom:2px}
-.tv .spark{width:52px;height:18px;flex:0 0 52px;margin-left:auto}
-.vars{display:flex;flex-direction:column;align-items:flex-end;font-size:9px;line-height:1.25;color:var(--lab);white-space:nowrap}
+.tv{display:flex;align-items:flex-end;gap:4px;margin:2px 0 1px;min-width:0;overflow:hidden}
+.tv .val{font-size:18px;font-variant-numeric:tabular-nums;letter-spacing:-.01em;white-space:nowrap;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.tv small{font-size:10px;color:var(--lab);padding-bottom:2px;max-width:54px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tv .spark{width:42px;height:16px;flex:0 0 42px;margin-left:auto}
+.vars{display:flex;flex-direction:column;align-items:flex-end;font-size:8px;line-height:1.2;color:var(--lab);white-space:nowrap;flex:0 0 auto}
 .vars b{font-weight:500}
 .up{color:var(--up)}.dn{color:var(--dn)}
 .gauge{height:2px;background:#1c1c1c;position:relative;margin:5px 0 4px}
@@ -72,7 +72,7 @@ table.cat td{padding:4px 6px;border-bottom:1px solid #151515;vertical-align:top}
 table.cat td.d{color:var(--gold);white-space:nowrap;font-variant-numeric:tabular-nums}
 table.cat td.s{color:var(--lab);font-size:9px;text-align:right;white-space:nowrap}
 .flag{color:var(--amber);font-size:9px;letter-spacing:.06em}
-#view-research{padding:10px;height:100%;overflow-y:auto}
+#view-research{padding:10px;flex:1 1 auto;min-height:0;overflow-y:auto}
 .rbar{display:flex;gap:8px;align-items:center;margin-bottom:10px;padding:6px 8px;border:1px solid var(--line);background:var(--panel)}
 .rbar label{font-size:9px;letter-spacing:.1em;color:#6b6b6b}
 .rbar select{background:#070708;color:var(--txt);border:1px solid var(--line);font:inherit;font-size:11px;padding:3px 6px}
@@ -225,14 +225,18 @@ function tile(id,label,unit){
   var c2=m1==null?"":(m1>0?"up":(m1<0?"dn":""));
   var pct=s.meta&&s.meta.percentile_5y!=null?s.meta.percentile_5y:null;
   var z=s.meta&&s.meta.zscore_1y!=null?s.meta.zscore_1y:"n/d";
-  var v=last==null?"\u2014":(Math.abs(last)>=1000?Math.round(last).toString().replace(/\B(?=(\d{3})+(?!\d))/g,"\u2009"):last.toFixed(2));
+  var v, uTxt=String(unit||"").slice(0,8);
+  if(last==null){ v="\u2014"; }
+  else if(Math.abs(last)>=10000){ v=(last/1000).toFixed(1); uTxt="k"+uTxt; }
+  else if(Math.abs(last)>=1000){ v=Math.round(last).toString().replace(/\B(?=(\d{3})+(?!\d))/g,"\u2009"); }
+  else { v=last.toFixed(2); }
   var st=stale(s);
   var badge=st?'<span class="stale">STALE</span>':(isClosedBadge(s)?'<span class="closed">CLOSED \u00b7 FRI EOD</span>':'');
   var g=pct==null?"":'<div class="gauge"><i style="left:'+Math.max(0,Math.min(98,pct))+'%"></i></div>';
   var src=String(s.source_nom||"").toUpperCase().slice(0,20);
   return '<div class="tile" title="'+label+' \u00b7 '+unit+' \u00b7 '+s.frequence_native+' \u00b7 z 1a '+z+' \u00b7 '+s.source_nom+'">'
    +'<div class="tl"><span class="nm">'+label+'</span>'+badge+'</div>'
-   +'<div class="tv"><span class="val">'+v+'</span><small>'+unit+'</small>'
+   +'<div class="tv"><span class="val">'+v+'</span><small>'+uTxt+'</small>'
    +'<span class="vars"><b class="'+c1+'">'+(d==null?"\u2014":((d>0?"+":"")+d.toFixed(2)))+' 1D</b>'
    +'<b class="'+c2+'">'+(m1==null?"\u2014":((m1>0?"+":"")+m1.toFixed(2)))+' 1M</b></span>'
    +spark(pts)+'</div>'
@@ -382,7 +386,7 @@ refresh(); setInterval(refresh,60000);
     if(!drag&&!reduce){ vy+=0.0006; }
     globe.rotation.y=vy; globe.rotation.x=vx;
     renderer.render(scene,cam);
-    if(frames%20===0){ tip.textContent="globe actif · "+frames+" images · glisser pour tourner"; }
+    if(frames%20===0){ tip.textContent="glisser pour tourner · molette pour zoomer"; }
   }
   window.addEventListener("resize",function(){
     W=box.clientWidth||360; renderer.setSize(W,H,false); cam.aspect=W/H; cam.updateProjectionMatrix();
@@ -420,9 +424,10 @@ function applyFilter(f,name){
   if(!f){ panels().forEach(function(p){p.style.display='';}); bar.classList.remove('on'); document.getElementById('fname').textContent=''; return; }
   panels().forEach(function(p){
     var sec=(p.getAttribute('data-sec')||'').split(' ');
-    p.style.display = (f==='pays'||sec.indexOf(f)>=0)?'':'none';
+    var ok = f==='pays' ? (sec.indexOf('fx')>=0||sec.indexOf('taux')>=0) : (sec.indexOf(f)>=0);
+    p.style.display = ok?'':'none';
   });
-  document.getElementById('fname').textContent=name||f;
+  document.getElementById('fname').textContent=(name||f)+(f==='pays'?' \u2014 ventilation pays non publi\u00e9e [\u00c0 V\u00c9RIFIER]':'');
   bar.classList.add('on');
 }
 function setView(v){
