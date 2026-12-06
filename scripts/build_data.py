@@ -95,26 +95,31 @@ SERIES = [
     ("nfci", "NFCI", "indice", "FRED / Chicago Fed", "https://fred.stlouisfed.org/series/NFCI", "weekly", "NFCI"),
 ]
 
-COT_MARKETS = {
-    "spx": "S&P 500 CONSOLIDATED - CHICAGO MERCANTILE EXCHANGE",
-    "ust_10y": "10-YEAR U.S. TREASURY NOTES - CHICAGO BOARD OF TRADE",
-    "dxy": "U.S. DOLLAR INDEX - ICE FUTURES U.S.",
-    "eur": "EURO FX - CHICAGO MERCANTILE EXCHANGE",
-    "gold": "GOLD - COMMODITY EXCHANGE INC.",
-    "wti": "CRUDE OIL, LIGHT SWEET - NEW YORK MERCANTILE EXCHANGE",
-}
+COT_MARKETS = [
+    ("spx", "S&P 500 CONSOLIDATED"),
+    ("ust_10y", "10-YEAR U.S. TREASURY NOTES"),
+    ("dxy", "U.S. DOLLAR INDEX"),
+    ("eur", "EURO FX"),
+    ("gold", "GOLD - COMMODITY EXCHANGE"),
+    ("wti", "CRUDE OIL, LIGHT SWEET"),
+]
 
 
 def build_cot():
+    """Fetch 3 years of legacy COT and match markets by name fragment."""
     base = "https://publicreporting.cftc.gov/resource/6dca-aqww.json"
-    names = "','".join(COT_MARKETS.values())
-    q = ("?$where=report_date_as_yyyy_mm_dd>'2023-01-01' AND market_and_exchange_names IN ('" + names + "')"
-         "&$order=report_date_as_yyyy_mm_dd DESC&$limit=4000")
+    q = ("?$where=report_date_as_yyyy_mm_dd>'2023-01-01'"
+         "&$select=market_and_exchange_names,report_date_as_yyyy_mm_dd,"
+         "noncomm_positions_long_all,noncomm_positions_short_all&$limit=50000")
     rows = json.loads(get(base + urllib.parse.quote(q, safe="?$=&'(),>-")))
-    out = {}
+    acc = {}
     for r in rows:
-        nm = r.get("market_and_exchange_names", "").upper()
-        key = next((k for k, v in COT_MARKETS.items() if v.upper() == nm), None)
+        nm = (r.get("market_and_exchange_names") or "").upper()
+        key = None
+        for k, frag in COT_MARKETS:
+            if frag in nm:
+                key = k
+                break
         if not key:
             continue
         d = (r.get("report_date_as_yyyy_mm_dd") or "")[:10]
@@ -123,18 +128,15 @@ def build_cot():
             sht = float(r["noncomm_positions_short_all"])
         except (KeyError, TypeError, ValueError):
             continue
-        out.setdefault(key, {})[d] = lng - sht
-    result = []
-    for key, series in out.items():
+        acc.setdefault(key, {})[d] = lng - sht
+    out = []
+    for key, series in acc.items():
         pts = sorted(series.items())
-        if not pts:
-            continue
-        result.append({
-            "id": "cot_" + key,
-            "points": pts,
-            "as_of": pts[-1][0],
-        })
-    return result
+        if pts:
+            out.append({"id": "cot_" + key, "points": pts, "as_of": pts[-1][0]})
+    if not out:
+        raise RuntimeError("no COT market matched")
+    return out
 
 
 def load_previous(sid):
