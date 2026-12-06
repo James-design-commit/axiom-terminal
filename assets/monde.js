@@ -268,6 +268,8 @@ function build(){
   a.href="#v-world";a.setAttribute("data-v","v-world");a.innerHTML='<span class="ic">◫</span>Monde';
   function act(ev){
     if(ev)ev.preventDefault();
+    var mm=document.querySelector("main");
+    if(mm&&sec.parentNode!==mm){mm.insertBefore(sec,mm.firstChild);}
     var views=document.querySelectorAll(".view");
     [].forEach.call(views,function(v){v.classList.toggle("on",v.id==="v-world");});
     [].forEach.call(document.querySelectorAll(".nav a, .mnav a"),function(x){x.classList.toggle("on",x.getAttribute("data-v")==="v-world");});
