@@ -710,6 +710,7 @@ function draw(t){
   requestAnimationFrame(draw);
   if(!drag) rot+=0.0021;
   if(t-last<32) return; last=t;
+  if(cv.parentNode.clientWidth!==W) size();
   ctx.clearRect(0,0,W,H);
   var g=ctx.createRadialGradient(cx-R*0.35,cy-R*0.4,R*0.15,cx,cy,R*1.02);
   g.addColorStop(0,'#123056');g.addColorStop(0.5,'#0a1a2e');g.addColorStop(1,'#050a12');
@@ -913,15 +914,15 @@ tbody tr:hover{background:rgba(255,255,255,.022)}
 (function(){
   function go(){
     var g=document.querySelector('#v-synthese .ovgrid'); if(!g) return;
-    var cards=[].slice.call(g.children); if(cards.length<=12) return;
+    var cards=[].slice.call(g.children); if(cards.length<=13) return;
     cards.forEach(function(c,i){ if(i>=12) c.style.display='none'; });
     var b=document.createElement('button'); b.className='ovmore';
-    b.textContent='Afficher les '+cards.length+' instruments';
+    b.textContent='Afficher les '+(cards.length-12)+' instruments restants';
     b.onclick=function(){
       var open=b.getAttribute('data-open')!=='1';
       cards.forEach(function(c,i){ if(i>=12) c.style.display=open?'':'none'; });
       b.setAttribute('data-open',open?'1':'0');
-      b.textContent=open?'Réduire':'Afficher les '+cards.length+' instruments';
+      b.textContent=open?'Réduire':'Afficher les '+(cards.length-12)+' instruments restants';
     };
     g.parentNode.insertBefore(b,g.nextSibling);
   }
