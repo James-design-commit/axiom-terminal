@@ -57,8 +57,9 @@ linear-gradient(var(--line),var(--line)) 100% 100%/1px 6px no-repeat}
 .tv{display:flex;align-items:flex-end;gap:4px;margin:2px 0 1px;min-width:0;overflow:hidden}
 .tv .val{font-size:18px;font-variant-numeric:tabular-nums;letter-spacing:-.01em;white-space:nowrap;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .tv small{font-size:10px;color:var(--lab);padding-bottom:2px;max-width:54px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tv .spark{width:42px;height:16px;flex:0 0 42px;margin-left:auto}
-.vars{display:flex;flex-direction:column;align-items:flex-end;font-size:8px;line-height:1.2;color:var(--lab);white-space:nowrap;flex:0 0 auto}
+.trow{display:flex;align-items:center;gap:6px;margin:1px 0 0}
+.trow .spark{width:52px;height:15px;flex:0 0 52px;margin-left:auto}
+.vars{display:flex;flex-direction:row;align-items:center;gap:8px;font-size:8.5px;line-height:1.2;color:var(--lab);white-space:nowrap}
 .vars b{font-weight:500}
 .up{color:var(--up)}.dn{color:var(--dn)}
 .gauge{height:2px;background:#1c1c1c;position:relative;margin:5px 0 4px}
@@ -236,8 +237,8 @@ function tile(id,label,unit){
   var src=String(s.source_nom||"").toUpperCase().slice(0,20);
   return '<div class="tile" title="'+label+' \u00b7 '+unit+' \u00b7 '+s.frequence_native+' \u00b7 z 1a '+z+' \u00b7 '+s.source_nom+'">'
    +'<div class="tl"><span class="nm">'+label+'</span>'+badge+'</div>'
-   +'<div class="tv"><span class="val">'+v+'</span><small>'+uTxt+'</small>'
-   +'<span class="vars"><b class="'+c1+'">'+(d==null?"\u2014":((d>0?"+":"")+d.toFixed(2)))+' 1D</b>'
+   +'<div class="tv"><span class="val">'+v+'</span><small>'+uTxt+'</small></div>'
+   +'<div class="trow"><span class="vars"><b class="'+c1+'">'+(d==null?"\u2014":((d>0?"+":"")+d.toFixed(2)))+' 1D</b>'
    +'<b class="'+c2+'">'+(m1==null?"\u2014":((m1>0?"+":"")+m1.toFixed(2)))+' 1M</b></span>'
    +spark(pts)+'</div>'
    +g
