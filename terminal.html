@@ -59,7 +59,7 @@ linear-gradient(var(--line),var(--line)) 100% 100%/1px 6px no-repeat}
 .tv small{font-size:10px;color:var(--lab);margin-left:3px;white-space:nowrap;display:inline}
 .trow{display:flex;align-items:center;gap:6px;margin:1px 0 0}
 .trow .spark{width:52px;height:15px;flex:0 0 52px;margin-left:auto}
-.vars{display:flex;flex-direction:row;align-items:center;gap:8px;font-size:8.5px;line-height:1.2;color:var(--lab);white-space:nowrap}
+.vars{display:flex;flex-direction:row;align-items:center;gap:8px;font-size:8.5px;line-height:1.2;color:var(--lab);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1 1 auto}
 .vars b{font-weight:500}
 .up{color:var(--up)}.dn{color:var(--dn)}
 .gauge{height:2px;background:#1c1c1c;position:relative;margin:5px 0 4px}
@@ -238,8 +238,8 @@ function tile(id,label,unit){
   return '<div class="tile" title="'+label+' \u00b7 '+unit+' \u00b7 '+s.frequence_native+' \u00b7 z 1a '+z+' \u00b7 '+s.source_nom+'">'
    +'<div class="tl"><span class="nm">'+label+'</span>'+badge+'</div>'
    +'<div class="tv"><span class="val">'+v+'</span><small>'+uTxt+'</small></div>'
-   +'<div class="trow"><span class="vars"><b class="'+c1+'">'+(d==null?"\u2014":((d>0?"+":"")+d.toFixed(2)))+' 1D</b>'
-   +'<b class="'+c2+'">'+(m1==null?"\u2014":((m1>0?"+":"")+m1.toFixed(2)))+' 1M</b></span>'
+   +'<div class="trow"><span class="vars"><b class="'+c1+'">'+(d==null?"\u2014":((d>0?"+":"")+(Math.abs(d)>=1000?Math.round(d).toString():d.toFixed(2))))+' 1D</b>'
+   +'<b class="'+c2+'">'+(m1==null?"\u2014":((m1>0?"+":"")+(Math.abs(m1)>=1000?Math.round(m1).toString():m1.toFixed(2))))+' 1M</b></span>'
    +spark(pts)+'</div>'
    +g
    +'<div class="tf"><span>as of '+fmtDate(s.as_of)+' \u00b7 '+src+'</span><a href="'+s.source_url+'" target="_blank" rel="noopener">source</a></div>'
