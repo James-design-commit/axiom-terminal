@@ -98,7 +98,7 @@ SERIES = [
 COT_MARKETS = [
     ("spx", "S&P 500 CONSOLIDATED"),
     ("ust_10y", "10-YEAR U.S. TREASURY NOTES - CHICAGO BOARD"),
-    ("dxy", "U.S. DOLLAR INDEX - ICE"),
+    ("dxy", "INDEX - ICE FUTURES"),
     ("eur", "EURO FX"),
     ("gold", "GOLD - COMMODITY EXCHANGE"),
     ("wti", "CRUDE OIL, LIGHT SWEET"),
