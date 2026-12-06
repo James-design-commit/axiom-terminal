@@ -1,4 +1,4 @@
-import json, os, urllib.request
+import json, os, time, urllib.request
 from datetime import datetime, timezone
 
 DATA = os.path.join(os.path.dirname(__file__), "..", "data")
@@ -23,24 +23,47 @@ IND = {
 }
 
 
+def fetch_codes(ind, codes):
+    url = BASE % (";".join(codes), ind)
+    last_err = None
+    for attempt in range(3):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "axiom-terminal/1.0"})
+            with urllib.request.urlopen(req, timeout=90) as r:
+                raw = json.loads(r.read().decode("utf-8"))
+            if not isinstance(raw, list) or len(raw) < 2 or raw[1] is None:
+                return {}, None
+            out = {}
+            last = None
+            for row in raw[1]:
+                if row.get("value") is None:
+                    continue
+                iso = row.get("countryiso3code")
+                y = int(row["date"])
+                out.setdefault(iso, {})[y] = float(row["value"])
+                if last is None or row["date"] > last:
+                    last = row["date"]
+            return out, last
+        except Exception as e:
+            last_err = e
+            time.sleep(2 + attempt * 2)
+    raise last_err
+
+
 def fetch(ind):
-    codes = ";".join(c for c, _ in COUNTRIES)
-    url = BASE % (codes, ind)
-    req = urllib.request.Request(url, headers={"User-Agent": "axiom-terminal/1.0"})
-    with urllib.request.urlopen(req, timeout=45) as r:
-        raw = json.loads(r.read().decode("utf-8"))
-    if not isinstance(raw, list) or len(raw) < 2 or raw[1] is None:
-        return {}, None
-    out = {}
-    last = None
-    for row in raw[1]:
-        if row.get("value") is None:
-            continue
-        iso = row.get("countryiso3code")
-        y = int(row["date"])
-        out.setdefault(iso, {})[y] = float(row["value"])
-        if last is None or row["date"] > last:
-            last = row["date"]
+    codes = [c for c, _ in COUNTRIES]
+    out, last = fetch_codes(ind, codes)
+    if len(out) < len(codes):
+        for iso in codes:
+            if iso in out:
+                continue
+            try:
+                part, lu = fetch_codes(ind, [iso])
+                out.update(part)
+                if lu and (last is None or lu > last):
+                    last = lu
+            except Exception as e:
+                print("FAIL %s %s: %s" % (ind, iso, e))
     return out, last
 
 
