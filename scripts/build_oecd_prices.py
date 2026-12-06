@@ -20,9 +20,9 @@ def main():
         iso = row.get("REF_AREA")
         if iso not in MAP:
             continue
-        if row.get("MEASURE") != "CPI" or row.get("UNIT_MEASURE") != "PC":
+        if row.get("MEASURE") != "CPI" or row.get("UNIT_MEASURE") not in ("PA", "PD", "PC"):
             continue
-        if row.get("TRANSFORMATION") != "GY" or row.get("ADJUSTMENT") != "N":
+        if row.get("TRANSFORMATION") not in ("GY", "GOY") or row.get("ADJUSTMENT") != "N":
             continue
         exp = row.get("EXPENDITURE")
         kind = "head" if exp == "_T" else ("core" if exp == "_TXNRG_01_02" else None)
