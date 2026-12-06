@@ -290,7 +290,8 @@ def main():
                        "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
             with open(os.path.join(DATA, "gdp_contrib.json"), "w") as f:
                 json.dump(payload, f, ensure_ascii=False, separators=(",", ":"))
-            written.append(payload["id"])
+            payload["points"] = [[r["date"], r["croissance_Md"]] for r in rows]
+            written.append(payload)
     except Exception as e:
         print("FAIL gdp_contrib: %s" % e, file=sys.stderr)
 
