@@ -100,7 +100,7 @@ main{flex:1;min-width:0;padding:8px}
     <section class="panel" id="p-cat"><div class="ph"><h2>Catalyseurs &amp; surprises</h2><div class="meta">calendrier officiel</div></div><div class="pb" id="cat"><div class="empty">Calendrier non branché. <b>[À VÉRIFIER]</b> — sources à connecter : BLS (bls.gov/schedule), BEA (bea.gov/news/schedule), Federal Reserve (federalreserve.gov/monetarypolicy/fomccalendars.htm). Aucune date n'est affichée tant que le flux n'est pas validé.</div></div></section>
   </div>
   <div class="col">
-    <section class="panel" id="p-globe"><div class="ph"><h2>Globe</h2><div class="meta">P2</div></div><div class="pb"><div class="empty">Globe 3D livré en P2 (Three.js auto-hébergé, textures NASA à valider). En attendant : sessions calculées en haut de page.</div></div></section>
+    <section class="panel" id="p-globe"><div class="ph"><h2>Globe</h2><div class="meta" id="m-globe">banques centrales</div><button id="gToggle" style="margin-left:8px;background:none;border:1px solid var(--line);color:var(--label);font-size:9px;letter-spacing:.1em;padding:2px 6px;cursor:pointer">MASQUER</button></div><div class="pb" style="padding:6px"><div id="globeBox" style="height:320px;position:relative"><canvas id="globeCanvas" style="display:block;width:100%;height:320px;cursor:grab"></canvas><div id="globeTip" style="position:absolute;left:6px;bottom:4px;font-size:9px;color:#5f5f5f;letter-spacing:.08em"></div></div><div id="globeFallback" style="display:none;padding:8px;color:var(--label);font-size:11px;line-height:1.6"></div></div></section>
     <section class="panel" id="p-taux"><div class="ph"><h2>Taux</h2><div class="meta" id="m-taux">—</div></div><div class="pb"><div class="grid2" id="g-taux"></div></div></section>
     <section class="panel" id="p-credit"><div class="ph"><h2>Crédit</h2><div class="meta" id="m-credit">—</div></div><div class="pb"><div class="grid2" id="g-credit"></div></div></section>
   </div>
@@ -173,7 +173,7 @@ function fill(el,ids,unit,labels){
   var el2=document.getElementById(el); if(el2) el2.innerHTML=h||'<div class="empty">Série non publiée.</div>';
 }
 function quotes(){
-  return fetch("/data/quotes.json",{cache:"no-store"}).then(function(r){return r.json()}).then(function(q){
+  return fetch("data/quotes.json",{cache:"no-store"}).then(function(r){return r.json()}).then(function(q){
     var h='<span class="tag">différé · as of '+fmtDate(q.as_of)+'</span>';
     var by={};(q.quotes||[]).forEach(function(x){by[x.id]=x;});
     var fx=document.getElementById("g-fx"),cm=document.getElementById("g-commo");
@@ -196,7 +196,7 @@ function loadSeries(ids){
     if(!CACHE[id]||CACHE[id].hash!==m.hash) changed.push(id);
   });
   return Promise.all(changed.map(function(id){
-    return fetch("/data/"+id+".json",{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){
+    return fetch("data/"+id+".json",{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){
       j.hash=MANIFEST.series[id].hash; CACHE[id]=j;
     }).catch(function(){});
   }));
@@ -214,7 +214,7 @@ function renderAll(){
 }
 var MANIFEST={series:{}};
 function refresh(){
-  return fetch("/data/manifest.json",{cache:"no-store"}).then(function(r){return r.json()}).then(function(m){
+  return fetch("data/manifest.json",{cache:"no-store"}).then(function(r){return r.json()}).then(function(m){
     MANIFEST=m;
     var ids=Object.keys(m.series||{});
     return loadSeries(ids).then(function(){renderAll();quotes();});
@@ -224,6 +224,100 @@ function refresh(){
 }
 sessions(); setInterval(sessions,30000);
 refresh(); setInterval(refresh,60000);
+</script>
+
+<script src="assets/three.min.js"></script>
+<script>
+(function(){
+  var box=document.getElementById("globeBox"), cv=document.getElementById("globeCanvas"), fb=document.getElementById("globeFallback"), tip=document.getElementById("globeTip");
+  var reduce=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var hidden=localStorage.getItem("globeHidden")==="1";
+  function applyHidden(){
+    box.style.display=hidden?"none":"block"; fb.style.display=hidden?"block":"none";
+    document.getElementById("gToggle").textContent=hidden?"AFFICHER":"MASQUER";
+    if(hidden) fb.innerHTML="Globe masqué. <a href='#' id='gUn' style='color:var(--gold)'>Réafficher</a>";
+  }
+  document.getElementById("gToggle").onclick=function(){hidden=!hidden;localStorage.setItem("globeHidden",hidden?"1":"0");applyHidden();};
+  fb.addEventListener("click",function(e){if(e.target.id==="gUn"){e.preventDefault();hidden=false;localStorage.setItem("globeHidden","0");applyHidden();}});
+  applyHidden();
+  if(hidden) return;
+  var ok=true;
+  try{ if(!window.THREE) throw 0; }catch(e){ok=false;}
+  if(!ok){ fb.style.display="block"; fb.innerHTML="WebGL indisponible : globe non chargé. Sessions et cotations restent actives en haut de page."; box.style.display="none"; return; }
+  var W=box.clientWidth||360,H=320;
+  var renderer;
+  try{ renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true}); }
+  catch(e){ fb.style.display="block"; fb.innerHTML="WebGL refusé par le navigateur : globe remplacé par la liste des sessions."; box.style.display="none"; return; }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, window.innerWidth<800?1.5:2));
+  renderer.setSize(W,H,false);
+  var scene=new THREE.Scene();
+  var cam=new THREE.PerspectiveCamera(42,W/H,0.1,100);
+  cam.position.z=3;
+  var globe=new THREE.Group(); scene.add(globe);
+  // atmosphere
+  var atm=new THREE.Mesh(new THREE.SphereGeometry(1.02,48,32), new THREE.MeshBasicMaterial({color:0xF5C518,transparent:true,opacity:0.10,side:THREE.BackSide}));
+  scene.add(atm);
+  // graticule
+  var grid=new THREE.LineBasicMaterial({color:0x3A3115,transparent:true,opacity:0.55});
+  var ptsG=[];
+  for(var la=-60;la<=60;la+=30){
+    for(var lo=-180;lo<180;lo+=6){ ptsG.push(v(la,lo),v(la,lo+6)); }
+  }
+  for(var lo2=0;lo2<180;lo2+=30){
+    for(var la2=-90;la2<90;la2+=6){ ptsG.push(v(la2,lo2),v(la2+6,lo2)); }
+  }
+  function v(lat,lon,r){
+    var p=Math.PI/180, rr=r||1.0;
+    return new THREE.Vector3(rr*Math.cos(lat*p)*Math.cos(lon*p), rr*Math.sin(lat*p), rr*Math.cos(lat*p)*Math.sin(lon*p));
+  }
+  globe.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(ptsG), grid));
+  // coastlines
+  fetch("assets/coast.json").then(function(r){return r.json()}).then(function(lines){
+    var seg=[];
+    lines.forEach(function(ring){
+      for(var i=0;i<ring.length-1;i++){ seg.push(v(ring[i][1],ring[i][0],1.002), v(ring[i+1][1],ring[i+1][0],1.002)); }
+    });
+    var mat=new THREE.LineBasicMaterial({color:0x8A8A8A,transparent:true,opacity:0.85});
+    globe.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(seg), mat));
+  }).catch(function(){});
+  // markers
+  var CB=[["Fed",38.9,-77.0],["BCE",50.1,8.7],["BoE",51.5,-0.1],["BoJ",35.7,139.7],["PBoC",39.9,116.4],["SNB",47.4,8.5],["BoC",45.4,-75.7],["RBA",-33.9,151.2]];
+  var mGeo=new THREE.SphereGeometry(0.012,8,8), mMat=new THREE.MeshBasicMaterial({color:0xF5C518});
+  CB.forEach(function(c){ var m=new THREE.Mesh(mGeo,mMat); m.position.copy(v(c[1],c[2],1.008)); m.userData.n=c[0]; globe.add(m); });
+  // controls
+  var drag=false,lx=0,ly=0,vx=0,vy=0,idle=0;
+  cv.addEventListener("pointerdown",function(e){drag=true;lx=e.clientX;ly=e.clientY;cv.setPointerCapture(e.pointerId);});
+  cv.addEventListener("pointerup",function(){drag=false;});
+  cv.addEventListener("pointermove",function(e){
+    if(!drag) return;
+    var dx=(e.clientX-lx)*0.005, dy=(e.clientY-ly)*0.005;
+    vy+=dx; vx+=dy; vx=Math.max(-1.1,Math.min(1.1,vx));
+    lx=e.clientX; ly=e.clientY; idle=0;
+  });
+  cv.addEventListener("dblclick",function(){vx=0;vy=0;});
+  cv.addEventListener("wheel",function(e){e.preventDefault();cam.position.z=Math.max(1.2,Math.min(2.5,cam.position.z+Math.sign(e.deltaY)*0.12));},{passive:false});
+  // render loop with pause
+  var visible=true,running=true,last=0,frames=0;
+  var io=new IntersectionObserver(function(en){visible=en[0].isIntersecting;},{threshold:0.01});
+  io.observe(box);
+  document.addEventListener("visibilitychange",function(){running=!document.hidden;});
+  function tick(t){
+    requestAnimationFrame(tick);
+    if(!running||!visible) return;
+    if(t-last<33) return; last=t;
+    frames++;
+    if(!drag&&!reduce){ vy+=0.0006; }
+    globe.rotation.y=vy; globe.rotation.x=vx;
+    renderer.render(scene,cam);
+    if(frames%20===0){ tip.textContent="globe actif · "+frames+" images · glisser pour tourner"; }
+  }
+  window.addEventListener("resize",function(){
+    W=box.clientWidth||360; renderer.setSize(W,H,false); cam.aspect=W/H; cam.updateProjectionMatrix();
+  });
+  if(reduce) tip.textContent="rotation auto désactivée (préférence système)";
+  requestAnimationFrame(tick);
+  window.__globeFrames=function(){return frames;};
+})();
 </script>
 </body>
 </html>
