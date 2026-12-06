@@ -93,6 +93,11 @@ SERIES = [
     ("hy_spread", "Spread HY", "pb", "FRED / ICE BofA", "https://fred.stlouisfed.org/series/BAMLH0A0HYM2", "daily", "BAMLH0A0HYM2"),
     ("ig_spread", "Spread IG", "pb", "FRED / ICE BofA", "https://fred.stlouisfed.org/series/BAMLC0A0CM", "daily", "BAMLC0A0CM"),
     ("nfci", "NFCI", "indice", "FRED / Chicago Fed", "https://fred.stlouisfed.org/series/NFCI", "weekly", "NFCI"),
+    ("gdp", "PIB nominal", "Md$", "BEA via FRED", "https://fred.stlouisfed.org/series/GDP", "quarterly", "GDP"),
+    ("gdp_pce", "Consommation", "Md$", "BEA via FRED", "https://fred.stlouisfed.org/series/PCEC", "quarterly", "PCEC"),
+    ("gdp_inv", "Investissement", "Md$", "BEA via FRED", "https://fred.stlouisfed.org/series/GPDI", "quarterly", "GPDI"),
+    ("gdp_gov", "Depenses publiques", "Md$", "BEA via FRED", "https://fred.stlouisfed.org/series/GCE", "quarterly", "GCE"),
+    ("gdp_net", "Exportations nettes", "Md$", "BEA via FRED", "https://fred.stlouisfed.org/series/NETEXP", "quarterly", "NETEXP"),
 ]
 
 COT_MARKETS = [
@@ -256,6 +261,38 @@ def main():
             print("net_liq skipped: units unknown", file=sys.stderr)
     except Exception as e:
         print("FAIL net_liq: %s" % e, file=sys.stderr)
+
+    # derived: contributions a la croissance du PIB (methode des depenses)
+    try:
+        def lvl(sid):
+            with open(os.path.join(DATA, sid + ".json")) as f:
+                return dict((d, v) for d, v in json.load(f)["points"])
+        g = lvl("gdp")
+        parts = [("Consommation", lvl("gdp_pce")), ("Investissement", lvl("gdp_inv")),
+                 ("Depenses publiques", lvl("gdp_gov")), ("Exportations nettes", lvl("gdp_net"))]
+        qs = sorted(set(g) & set(parts[0][1]) & set(parts[1][1]) & set(parts[2][1]) & set(parts[3][1]))
+        rows = []
+        for i in range(1, len(qs)):
+            d0, d1 = qs[i-1], qs[i]
+            dg = g[d1] - g[d0]
+            if not dg:
+                continue
+            row = {"date": d1, "croissance_Md": round(dg, 1), "parts": []}
+            for name, ser in parts:
+                dx = ser[d1] - ser[d0]
+                row["parts"].append({"nom": name, "variation_Md": round(dx, 1), "contribution_pct": round(100.0 * dx / dg, 1)})
+            rows.append(row)
+        if len(rows) > 4:
+            payload = {"id": "gdp_contrib", "nom": "Contributions a la croissance du PIB", "unite": "% du PIB",
+                       "source_nom": "BEA via FRED", "source_url": "https://fred.stlouisfed.org/series/GDP",
+                       "frequence_native": "quarterly", "kind": "derive", "as_of": rows[-1]["date"],
+                       "rows": rows[-12:], "methode": "contribution = variation du poste / variation du PIB nominal du trimestre",
+                       "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+            with open(os.path.join(DATA, "gdp_contrib.json"), "w") as f:
+                json.dump(payload, f, ensure_ascii=False, separators=(",", ":"))
+            written.append(payload["id"])
+    except Exception as e:
+        print("FAIL gdp_contrib: %s" % e, file=sys.stderr)
 
     try:
         for c in build_cot():
