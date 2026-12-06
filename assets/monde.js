@@ -290,9 +290,9 @@ function build(){
   }
   var sec=document.createElement("div");sec.className="view";sec.id="v-world";
   sec.innerHTML='<div class="mw-tabs mw-mode" id="mwMode"><button class="mw-tab on" data-m="eco">Économies</button><button class="mw-tab" data-m="fred">Séries FRED</button></div><div id="mwEco"></div><div id="mwFred" style="display:none"></div>';
-  var firstView=document.querySelector(".view");
-  var hostSec=(firstView&&firstView.parentNode)?firstView.parentNode:document.body;
-  if(firstView&&firstView.parentNode)hostSec.insertBefore(sec,firstView);else hostSec.appendChild(sec);
+  var hostSec=document.querySelector("main")||document.body;
+  var firstView=hostSec.querySelector(".view");
+  if(firstView)hostSec.insertBefore(sec,firstView);else hostSec.appendChild(sec);
   var eco=sec.querySelector("#mwEco"),fr=sec.querySelector("#mwFred");
   wbView(eco);fredView(fr);
   sec.querySelectorAll("#mwMode .mw-tab").forEach(function(bt){
