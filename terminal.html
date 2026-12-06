@@ -152,12 +152,14 @@ function stale(s){
 function tile(id,label,unit){
   var s=CACHE[id];
   if(!s) return "";
+  if(s.unite) unit=s.unite;
+  if(typeof unit==="string"&&unit.indexOf(",")>=0) unit=unit.split(",")[0];
   var pts=s.points||[], last=pts.length?pts[pts.length-1][1]:null, prev=pts.length>1?pts[pts.length-2][1]:null;
   var d=(last!=null&&prev!=null)?(last-prev):null;
   var cls=d==null?"":(d>0?"up":(d<0?"dn":""));
   var pct=s.meta&&s.meta.percentile_5y!=null?s.meta.percentile_5y:null;
   var z=s.meta&&s.meta.zscore_1y!=null?s.meta.zscore_1y:"n/d";
-  var v=last==null?"—":(Math.abs(last)>=1000?last.toFixed(0):last.toFixed(2));
+  var v=last==null?"—":(Math.abs(last)>=1000?Math.round(last).toString().replace(/\B(?=(\d{3})+(?!\d))/g,"\u2009"):last.toFixed(2));
   var g=pct==null?"":'<div class="gauge"><i style="left:'+Math.max(0,Math.min(98,pct))+'%"></i></div>';
   return '<div class="tile" title="'+label+' · unité '+unit+' · fréquence '+s.frequence_native+' · z 1a '+z+' · source '+s.source_nom+'">'
    +'<div class="tl">'+label+'</div>'
