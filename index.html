@@ -820,6 +820,12 @@ document.addEventListener('keydown',function(e){var t=e.target;if(t&&/INPUT|TEXT
         var ok=((!need)||((+tr.dataset.imp||0)>=need))&&(cc==='all'||tr.dataset.cc===cc);
         tr.style.display=ok?'':'none';
       });
+      var seps=tb.querySelectorAll('tr.daysep');
+      for(var i=0;i<seps.length;i++){
+        var sp=seps[i], nx=sp.nextElementSibling, any=false;
+        while(nx && !nx.classList.contains('daysep')){ if(nx.style.display!=='none'&&nx.classList.contains('calrow')) any=true; nx=nx.nextElementSibling; }
+        sp.style.display=any?'':'none';
+      }
     });
   }
   var tw=$('#tabWeek'), tp=$('#tabPast');
