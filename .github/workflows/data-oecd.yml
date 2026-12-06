@@ -18,6 +18,8 @@ jobs:
           python-version: "3.11"
       - name: Build OECD prices
         run: python scripts/build_oecd_prices.py
+      - name: Build IMF prices
+        run: python scripts/build_imf.py
       - name: Commit
         run: |
           git config user.name "axiom-bot"
