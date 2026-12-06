@@ -74,13 +74,7 @@ def best(term):
 
 def write(code, nom, data, kind):
     if not data or data[2] < "2026-01-01":
-        payload = {"id": ("core_" if kind == "core" else "cpi_") + code, "nom": nom,
-                   "unite": "%", "frequence_native": "mensuelle", "as_of": None,
-                   "source": "FRED", "source_url": "", "note": "aucune serie mensuelle a jour",
-                   "points": []}
-        with open(os.path.join(DATA, payload["id"] + ".json"), "w") as f:
-            json.dump(payload, f, ensure_ascii=False, separators=(",", ":"))
-        print("%s %s -> AUCUNE SERIE A JOUR" % (payload["id"], nom))
+        print("skip", code, kind, "aucune serie a jour, fichier conserve")
         return False
     sid, pts, last = data
     payload = {
