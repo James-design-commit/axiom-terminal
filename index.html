@@ -1130,10 +1130,16 @@ tbody tr:hover{background:rgba(255,255,255,.022)}
     }).join('');
     var st=document.getElementById('fjstamp'); if(st) st.textContent='live '+new Date(Date.now()-5*3600e3).toISOString().slice(11,16);
   }
+  var FJMAX=0;
+  function fjApply(items){ if(!items||!items.length) return; var t=new Date(String(items[0].pubDate||'')).getTime(); if(!isNaN(t)){ if(t<=FJMAX) return; FJMAX=t; } fjRender(items); }
   function fjLoad(){
-    fetch('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(FJ)+'&count=60',{cache:'no-store'})
+    fetch('data/fj.json',{cache:'no-store'})
       .then(function(r){return r.json();})
-      .then(function(j){ if(j&&j.items&&j.items.length) fjRender(j.items.map(function(i){return {title:i.title,link:i.link,pubDate:i.pubDate};})); })
+      .then(function(j){ if(j&&j.items&&j.items.length) fjApply(j.items.map(function(i){return {title:i.title,link:i.link,pubDate:i.pubDate};})); })
+      .catch(function(){})
+      .then(function(){ return fetch('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(FJ)+'&count=60',{cache:'no-store'}); })
+      .then(function(r){return r.json();})
+      .then(function(j){ if(j&&j.items&&j.items.length) fjApply(j.items.map(function(i){return {title:i.title,link:i.link,pubDate:i.pubDate};})); })
       .catch(function(){});
   }
   setTimeout(fjLoad,2500); setInterval(fjLoad,60000);
