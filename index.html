@@ -849,13 +849,12 @@ function render(){
 }
 [].forEach.call(document.querySelectorAll('#bktabs2 .tab'),function(t){t.onclick=function(){[].forEach.call(document.querySelectorAll('#bktabs2 .tab'),function(x){x.classList.remove('on');});t.classList.add('on');FIL=t.getAttribute('data-s');render();};});
 function merge(items){
-  var seen={};BK.forEach(function(i){seen[i.l]=1;});
-  var added=0;
-  items.forEach(function(i){if(i&&i.l&&!seen[i.l]){seen[i.l]=1;BK.push(i);added++;}});
-  if(added){BK.sort(function(a,b){return new Date(b.d||0)-new Date(a.d||0);});}
-  return added;
-}
-var FEEDS=[['https://think.ing.com/rss/','ING'],['https://investinglive.com/feed/','investingLive'],['https://www.poundsterlinglive.com/news?format=feed&type=rss','Pound Sterling'],['https://news.google.com/rss/search?q=site%3Amufgresearch.com&hl=en-US&gl=US&ceid=US%3Aen','MUFG'],['https://www.fxstreet.com/rss/news','FXStreet'],['https://www.fxstreet.com/rss/analysis','FXStreet']];
+var seen={};BK.forEach(function(i){seen[i.l]=1;seen['t:'+(i.t||'').slice(0,55)]=1;});
+var added=0;
+items.forEach(function(i){var k='t:'+(i.t||'').slice(0,55);if(i&&i.l&&!seen[i.l]&&!seen[k]){seen[i.l]=1;seen[k]=1;BK.push(i);added++;}});
+if(added){BK.sort(function(a,b){return new Date(b.d||0)-new Date(a.d||0);});}
+return added;}
+var FEEDS=[['https://think.ing.com/rss/','ING'],['https://investinglive.com/feed/','investingLive'],['https://www.poundsterlinglive.com/news?format=feed&type=rss','Pound Sterling'],['https://news.google.com/rss/search?q=site%3Amufgresearch.com&hl=en-US&gl=US&ceid=US%3Aen','MUFG'],['https://www.fxstreet.com/rss/news','FXStreet'],['https://www.bing.com/news/search?q=site%3Afxstreet.com&format=RSS','FXStreet']];
 function stamp(){var e=document.getElementById('bkmaj');if(e)e.textContent='maj '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});}
 function refresh(){
   var jobs=FEEDS.map(function(f){
