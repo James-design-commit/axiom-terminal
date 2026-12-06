@@ -1526,7 +1526,7 @@ function build(){
   function act(ev){
     if(ev)ev.preventDefault();
     var mm=document.querySelector("main");
-    if(mm&&sec.parentNode!==mm){mm.insertBefore(sec,mm.firstChild);}
+    if(mm&&sec.parentNode!==mm){var f0=mm.querySelector(".view");if(f0)mm.insertBefore(sec,f0);else mm.appendChild(sec);}
     var views=document.querySelectorAll(".view");
     [].forEach.call(views,function(v){v.classList.toggle("on",v.id==="v-world");});
     [].forEach.call(document.querySelectorAll(".nav a, .mnav a"),function(x){x.classList.toggle("on",x.getAttribute("data-v")==="v-world");});
