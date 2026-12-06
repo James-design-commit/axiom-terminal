@@ -262,28 +262,40 @@ function fredView(root){
 }
 
 function build(){
-  var nav=document.getElementById("mnav");if(!nav)return;
   if(document.getElementById("v-world"))return;
+  var sideNav=document.querySelector(".side .nav")||document.querySelector(".nav");
   var a=document.createElement("a");
-  a.href="#v-world";a.dataset.v="v-world";a.innerHTML='<span class="ic">◫</span>Monde';
-  a.addEventListener("click",function(ev){
-    ev.preventDefault();
+  a.href="#v-world";a.setAttribute("data-v","v-world");a.innerHTML='<span class="ic">◫</span>Monde';
+  function act(ev){
+    if(ev)ev.preventDefault();
     var views=document.querySelectorAll(".view");
     [].forEach.call(views,function(v){v.classList.toggle("on",v.id==="v-world");});
-    [].forEach.call(nav.querySelectorAll("a"),function(x){x.classList.toggle("on",x===a);});
-    location.hash="v-world";
-  });
-  nav.appendChild(a);
+    [].forEach.call(document.querySelectorAll(".nav a, .mnav a"),function(x){x.classList.toggle("on",x.getAttribute("data-v")==="v-world");});
+    window.scrollTo({top:0});
+    if(history.replaceState)history.replaceState(null,"","#v-world");
+  }
+  a.addEventListener("click",act);
+  if(sideNav){
+    var anchor=sideNav.querySelector('a[data-v="v-countries"]');
+    if(anchor&&anchor.parentNode)anchor.parentNode.insertBefore(a,anchor.nextSibling);
+    else sideNav.appendChild(a);
+  }
+  var mob=document.getElementById("mnav");
+  if(mob&&sideNav!==mob){
+    var b=document.createElement("a");
+    b.href="#v-world";b.setAttribute("data-v","v-world");b.innerHTML='<span class="ic">◫</span>Monde';
+    b.addEventListener("click",act);mob.appendChild(b);
+  }
   var sec=document.createElement("div");sec.className="view";sec.id="v-world";
   sec.innerHTML='<div class="mw-tabs mw-mode" id="mwMode"><button class="mw-tab on" data-m="eco">Économies</button><button class="mw-tab" data-m="fred">Séries FRED</button></div><div id="mwEco"></div><div id="mwFred" style="display:none"></div>';
   document.body.appendChild(sec);
   var eco=sec.querySelector("#mwEco"),fr=sec.querySelector("#mwFred");
   wbView(eco);fredView(fr);
-  sec.querySelectorAll("#mwMode .mw-tab").forEach(function(b){
-    b.addEventListener("click",function(){
-      sec.querySelectorAll("#mwMode .mw-tab").forEach(function(x){x.classList.toggle("on",x===b);});
-      eco.style.display=b.dataset.m==="eco"?"":"none";fr.style.display=b.dataset.m==="fred"?"":"none";
-      if(b.dataset.m==="eco"&&window.__mwRender)window.__mwRender();
+  sec.querySelectorAll("#mwMode .mw-tab").forEach(function(bt){
+    bt.addEventListener("click",function(){
+      sec.querySelectorAll("#mwMode .mw-tab").forEach(function(x){x.classList.toggle("on",x===bt);});
+      eco.style.display=bt.dataset.m==="eco"?"":"none";fr.style.display=bt.dataset.m==="fred"?"":"none";
+      if(bt.dataset.m==="eco"&&window.__mwRender)window.__mwRender();
     });
   });
 }
