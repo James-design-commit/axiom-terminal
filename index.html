@@ -855,7 +855,7 @@ function merge(items){
   if(added){BK.sort(function(a,b){return new Date(b.d||0)-new Date(a.d||0);});}
   return added;
 }
-var FEEDS=[['https://think.ing.com/rss/','ING'],['https://investinglive.com/feed/','investingLive'],['https://www.poundsterlinglive.com/news?format=feed&type=rss','Pound Sterling'],['https://news.google.com/rss/search?q=site%3Amufgresearch.com&hl=en-US&gl=US&ceid=US%3Aen','MUFG'],['https://news.google.com/rss/search?q=site%3Afxstreet.com&hl=en-US&gl=US&ceid=US%3Aen','FXStreet']];
+var FEEDS=[['https://think.ing.com/rss/','ING'],['https://investinglive.com/feed/','investingLive'],['https://www.poundsterlinglive.com/news?format=feed&type=rss','Pound Sterling'],['https://news.google.com/rss/search?q=site%3Amufgresearch.com&hl=en-US&gl=US&ceid=US%3Aen','MUFG'],['https://www.fxstreet.com/rss/news','FXStreet'],['https://www.fxstreet.com/rss/analysis','FXStreet']];
 function stamp(){var e=document.getElementById('bkmaj');if(e)e.textContent='maj '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});}
 function refresh(){
   var jobs=FEEDS.map(function(f){
