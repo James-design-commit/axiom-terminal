@@ -1,4 +1,4 @@
-import csv, io, json, os, sys, urllib.request
+import csv, io, json, os, urllib.request
 
 DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data")
 URL = ("https://sdmx.oecd.org/public/rest/data/OECD.SDD.TPS,DSD_PRICES@DF_PRICES_ALL,1.0/"
@@ -6,6 +6,7 @@ URL = ("https://sdmx.oecd.org/public/rest/data/OECD.SDD.TPS,DSD_PRICES@DF_PRICES
 MAP = {"USA": ("us", "Etats-Unis"), "CAN": ("ca", "Canada"), "GBR": ("gb", "Royaume-Uni"),
        "JPN": ("jp", "Japon"), "CHE": ("ch", "Suisse"), "AUS": ("au", "Australie"),
        "NZL": ("nz", "Nouvelle-Zelande"), "EA20": ("ez", "Zone euro")}
+FLOOR = "2026-01-01"
 
 
 def fetch(url, attempts=3):
@@ -61,6 +62,9 @@ def main():
     for (iso, kind), pts in out.items():
         code, nom = MAP[iso]
         pts.sort()
+        if len(pts) < 13 or pts[-1][0] < FLOOR:
+            print("skip", code, kind, "last", pts[-1][0], "n", len(pts), flush=True)
+            continue
         payload = {"id": ("core_" if kind == "core" else "cpi_") + code, "nom": nom,
                    "unite": "%", "frequence_native": "mensuelle", "as_of": pts[-1][0],
                    "source": "OCDE", "source_url": URL,
