@@ -85,7 +85,7 @@ SERIES = [
     ("us_5y", "US 5Y", "%", "FRED / US Treasury", "https://fred.stlouisfed.org/series/DGS5", "daily", "DGS5"),
     ("us_10y", "US 10Y", "%", "FRED / US Treasury", "https://fred.stlouisfed.org/series/DGS10", "daily", "DGS10"),
     ("us_30y", "US 30Y", "%", "FRED / US Treasury", "https://fred.stlouisfed.org/series/DGS30", "daily", "DGS30"),
-    ("real_10y", "10Y réel (TIPS)", "%", "FRED", "https://fred.stlouisfed.org/series/DFII10", "daily", "DFII10"),
+    ("real_10y", "10Y reel (TIPS)", "%", "FRED", "https://fred.stlouisfed.org/series/DFII10", "daily", "DFII10"),
     ("breakeven_10y", "Breakeven 10Y", "%", "FRED", "https://fred.stlouisfed.org/series/T10YIE", "daily", "T10YIE"),
     ("fed_assets", "Bilan Fed (WALCL)", "M USD", "FRED / Federal Reserve", "https://fred.stlouisfed.org/series/WALCL", "weekly", "WALCL"),
     ("tga", "TGA (WTREGEN)", "M USD", "FRED / US Treasury", "https://fred.stlouisfed.org/series/WTREGEN", "weekly", "WTREGEN"),
@@ -192,10 +192,10 @@ def main():
         d2 = sorted([[d, round(p10[d] - p2[d], 3)] for d in p10 if d in p2])
         d3 = sorted([[d, round(p10[d] - p3[d], 3)] for d in p10 if d in p3])
         if d2:
-            written.append(write_series("spread_2s10s", "2s10s", "pb", "Calculé (Treasury)",
+            written.append(write_series("spread_2s10s", "2s10s", "pb", "Calcule (Treasury)",
                                         "https://fred.stlouisfed.org/series/T10Y2Y", "daily", d2, d2[-1][0], stats(d2)))
         if d3:
-            written.append(write_series("spread_3m10s", "3m10s", "pb", "Calculé (Treasury)",
+            written.append(write_series("spread_3m10s", "3m10s", "pb", "Calcule (Treasury)",
                                         "https://fred.stlouisfed.org/series/T10Y3M", "daily", d3, d3[-1][0], stats(d3)))
     except Exception as e:
         print("FAIL spreads: %s" % e, file=sys.stderr)
