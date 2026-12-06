@@ -5,6 +5,7 @@ DATA = os.path.join(os.path.dirname(__file__), "..", "data")
 URLS = [
     "https://nfs.faireconomy.media/ff_calendar_thisweek.json",
     "https://nfs.faireconomy.media/ff_calendar_nextweek.json",
+    "https://nfs.faireconomy.media/ff_calendar_lastweek.json",
 ]
 CCY = {"USD", "EUR", "GBP", "JPY", "CHF", "CAD", "AUD", "NZD"}
 
