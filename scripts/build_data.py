@@ -167,6 +167,7 @@ def write_series(sid, label, unit, src, url, freq, pts, as_of, meta, kind="macro
         "frequence_native": freq, "kind": kind, "as_of": as_of,
         "points": pts[-1250:], "meta": meta,
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "methode_percentile": "percentile_5y = 100 * (# valeurs <= derniere valeur) / n, sur les 1250 derniers points (environ 5 ans en quotidien). zscore_1y = (derniere - moyenne 250 pts) / ecart-type population 250 pts.",
     }
     with open(os.path.join(DATA, sid + ".json"), "w") as f:
         json.dump(payload, f, ensure_ascii=False, separators=(",", ":"))
@@ -232,12 +233,25 @@ def main():
                 with open(os.path.join(DATA, sid + ".json")) as f:
                     return dict((d, v) for d, v in json.load(f)["points"])
             w, t, r = pts_of3("fed_assets"), pts_of3("tga"), pts_of3("rrp")
+            def lastdate(sid):
+                with open(os.path.join(DATA, sid + ".json")) as f:
+                    return json.load(f)["as_of"]
+            fed_asof, tga_asof, rrp_asof = lastdate("fed_assets"), lastdate("tga"), lastdate("rrp")
             common = sorted(set(w) & set(t) & set(r))
             nl = [[k, round(w[k] * mw - t[k] * mt - r[k] * mr, 1)] for k in common]
             if len(nl) > 10:
+                mnl = stats(nl)
+                k0 = nl[-1][0]
+                mnl["components"] = [
+                    {"id": "fed_assets", "valeur_brute": w[k0], "unite_source": "M$", "facteur_vers_Md": mw, "contribution_Md": round(w[k0] * mw, 1), "as_of": fed_asof},
+                    {"id": "tga", "valeur_brute": t[k0], "unite_source": "unite FRED", "facteur_vers_Md": mt, "contribution_Md": round(-t[k0] * mt, 1), "as_of": tga_asof},
+                    {"id": "rrp", "valeur_brute": r[k0], "unite_source": "unite FRED", "facteur_vers_Md": mr, "contribution_Md": round(-r[k0] * mr, 1), "as_of": rrp_asof},
+                ]
+                mnl["formule"] = "net_liq = WALCL*%.3f - WTREGEN*%.3f - RRPONTSYD*%.3f (resultat en Md$)" % (mw, mt, mr)
+                mnl["date_commune"] = k0
                 written.append(write_series("net_liq", "Liquidite nette", "Md$",
                                             "Calcule (Fed + Treasury)", "https://fred.stlouisfed.org/series/WALCL",
-                                            "weekly", nl, nl[-1][0], stats(nl)))
+                                            "weekly", nl, nl[-1][0], mnl))
         else:
             print("net_liq skipped: units unknown", file=sys.stderr)
     except Exception as e:
