@@ -97,7 +97,23 @@ SERIES = [
     ("gdp_pce", "Consommation", "Md$", "BEA via FRED", "https://fred.stlouisfed.org/series/PCEC", "quarterly", "PCEC"),
     ("gdp_inv", "Investissement", "Md$", "BEA via FRED", "https://fred.stlouisfed.org/series/GPDI", "quarterly", "GPDI"),
     ("gdp_gov", "Depenses publiques", "Md$", "BEA via FRED", "https://fred.stlouisfed.org/series/GCE", "quarterly", "GCE"),
-    ("gdp_net", "Exportations nettes", "Md$", "BEA via FRED", "https://fred.stlouisfed.org/series/NETEXP", "quarterly", "NETEXP"),
+    ("gdp_net", "Exportations nettes", "Md$", "BEA via FRED", "https://fred.stlouisfed.org/series/NETEXP", "quarterly", "NETEXP"),    ("cpi_us", "Inflation Etats-Unis", "%", "FRED / OECD", "https://fred.stlouisfed.org/series/CPALTT01USM659N", "monthly", "CPALTT01USM659N"),
+    ("cpi_ca", "Inflation Canada", "%", "FRED / OECD", "https://fred.stlouisfed.org/series/CPALTT01CAM659N", "monthly", "CPALTT01CAM659N"),
+    ("cpi_gb", "Inflation Royaume-Uni", "%", "FRED / OECD", "https://fred.stlouisfed.org/series/CPALTT01GBM659N", "monthly", "CPALTT01GBM659N"),
+    ("cpi_jp", "Inflation Japon", "%", "FRED / OECD", "https://fred.stlouisfed.org/series/CPALTT01JPM659N", "monthly", "CPALTT01JPM659N"),
+    ("cpi_ch", "Inflation Suisse", "%", "FRED / OECD", "https://fred.stlouisfed.org/series/CPALTT01CHM659N", "monthly", "CPALTT01CHM659N"),
+    ("cpi_au", "Inflation Australie", "%", "FRED / OECD", "https://fred.stlouisfed.org/series/CPALTT01AUM659N", "monthly", "CPALTT01AUM659N"),
+    ("cpi_nz", "Inflation Nouvelle-Zelande", "%", "FRED / OECD", "https://fred.stlouisfed.org/series/CPALTT01NZM659N", "monthly", "CPALTT01NZM659N"),
+    ("cpi_ez", "Inflation Zone euro", "%", "FRED / OECD", "https://fred.stlouisfed.org/series/CPALTT01EZM659N", "monthly", "CPALTT01EZM659N"),
+    ("core_us", "Inflation sous-jacente Etats-Unis", "%", "FRED / OECD", "https://fred.stlouisfed.org/series/CPGRLE01USM659N", "monthly", "CPGRLE01USM659N"),
+    ("core_ca", "Inflation sous-jacente Canada", "%", "FRED / OECD", "https://fred.stlouisfed.org/series/CPGRLE01CAM659N", "monthly", "CPGRLE01CAM659N"),
+    ("core_gb", "Inflation sous-jacente Royaume-Uni", "%", "FRED / OECD", "https://fred.stlouisfed.org/series/CPGRLE01GBM659N", "monthly", "CPGRLE01GBM659N"),
+    ("core_jp", "Inflation sous-jacente Japon", "%", "FRED / OECD", "https://fred.stlouisfed.org/series/CPGRLE01JPM659N", "monthly", "CPGRLE01JPM659N"),
+    ("core_ch", "Inflation sous-jacente Suisse", "%", "FRED / OECD", "https://fred.stlouisfed.org/series/CPGRLE01CHM659N", "monthly", "CPGRLE01CHM659N"),
+    ("core_au", "Inflation sous-jacente Australie", "%", "FRED / OECD", "https://fred.stlouisfed.org/series/CPGRLE01AUM659N", "monthly", "CPGRLE01AUM659N"),
+    ("core_nz", "Inflation sous-jacente Nouvelle-Zelande", "%", "FRED / OECD", "https://fred.stlouisfed.org/series/CPGRLE01NZM659N", "monthly", "CPGRLE01NZM659N"),
+    ("core_ez", "Inflation sous-jacente Zone euro", "%", "FRED / OECD", "https://fred.stlouisfed.org/series/CPGRLE01EZM659N", "monthly", "CPGRLE01EZM659N"),
+
 ]
 
 COT_MARKETS = [
