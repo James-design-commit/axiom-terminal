@@ -1,0 +1,27 @@
+name: data-worldbank
+
+on:
+  schedule:
+    - cron: "15 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Build World Bank data
+        run: python scripts/build_worldbank.py
+      - name: Commit
+        run: |
+          git config user.name "axiom-bot"
+          git config user.email "axiom-bot@users.noreply.github.com"
+          git add data/wb.json
+          git diff --cached --quiet || git commit -m "data: Banque mondiale 8 economies"
+          git push
