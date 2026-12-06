@@ -143,12 +143,48 @@ function spark(pts){
   var col=v[v.length-1]>=v[0]?"#2ECC71":"#FF4D4D";
   return '<svg class="spark" viewBox="0 0 100 26" preserveAspectRatio="none"><path d="'+d+'" fill="none" stroke="'+col+'" stroke-width="1" vector-effect="non-scaling-stroke"/><circle cx="100" cy="'+ly.toFixed(1)+'" r="1.6" fill="'+col+'"/></svg>';
 }
-function stale(s){
-  var f=FREQ[s.frequence_native]||86400;
-  var t=new Date(s.as_of+"T00:00:00Z").getTime();
-  if(String(s.as_of).length>10) t=new Date(s.as_of).getTime();
-  return (Date.now()-t) > 2*f*1000;
+/*CAL_START*/
+function pad2(n){return (n<10?"0":"")+n;}
+function isoOf(y,m,d){var t=new Date(Date.UTC(y,m,d));return t.getUTCFullYear()+"-"+pad2(t.getUTCMonth()+1)+"-"+pad2(t.getUTCDate());}
+var HCACHE={};
+function holidaysUS(y){
+  if(HCACHE[y]) return HCACHE[y];
+  var H=[];
+  function obs(m,d){var t=new Date(Date.UTC(y,m,d));var w=t.getUTCDay();
+    if(w===6){t=new Date(Date.UTC(y,m,d-1));}else if(w===0){t=new Date(Date.UTC(y,m,d+1));}
+    H.push(isoOf(t.getUTCFullYear(),t.getUTCMonth(),t.getUTCDate()));}
+  function nthMon(mo,n){var t=new Date(Date.UTC(y,mo,1));var o=(8-t.getUTCDay())%7;H.push(isoOf(y,mo,1+o+7*(n-1)));}
+  obs(0,1); nthMon(0,3); nthMon(1,3);
+  var t=new Date(Date.UTC(y,5,0)); var o=(t.getUTCDay()+6)%7; H.push(isoOf(y,4,t.getUTCDate()-o));
+  obs(5,19); obs(6,4); nthMon(8,1); nthMon(9,2); obs(10,11);
+  var f=new Date(Date.UTC(y,10,1)); var of2=(11-f.getUTCDay())%7; H.push(isoOf(y,10,1+of2+21));
+  obs(11,25);
+  HCACHE[y]=H; return H;
 }
+function isBizDay(d){
+  var w=d.getUTCDay();
+  if(w===0||w===6) return false;
+  var iso=isoOf(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate());
+  if(holidaysUS(d.getUTCFullYear()).indexOf(iso)>=0) return false;
+  return true;
+}
+function bizDaysBetween(iso,nowMs){
+  var d=new Date(String(iso).slice(0,10)+"T00:00:00Z");
+  if(isNaN(d.getTime())) return 0;
+  var n=0;
+  for(var i=0;i<400;i++){
+    d=new Date(d.getTime()+86400000);
+    if(d.getTime()>nowMs) break;
+    if(isBizDay(d)) n++;
+  }
+  return n;
+}
+function staleAt(iso,freqSec,nowMs){
+  var per = freqSec<=86400?1:(freqSec<=7*86400?5:(freqSec<=31*86400?21:63));
+  return bizDaysBetween(iso,nowMs) > 2*per;
+}
+/*CAL_END*/
+function stale(s){return staleAt(s.as_of, FREQ[s.frequence_native]||86400, Date.now());}
 function tile(id,label,unit){
   var s=CACHE[id];
   if(!s) return "";
