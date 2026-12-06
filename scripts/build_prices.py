@@ -106,9 +106,9 @@ def main():
         return
     ok = 0
     for code, nom, t1, t2 in C:
-        if write(code, nom, (by_id("CPIAUCSL") if code == "us" else best(t1)), "head"):
+        if write(code, nom, (by_id("CPIAUCSL") if code == "us" else by_id("CP0000CHM086NEST") if code == "ch" else best(t1)), "head"):
             ok += 1
-        write(code, nom, (by_id("CPILFESL") if code == "us" else best(t2)), "core")
+        write(code, nom, (by_id("CPILFESL") if code == "us" else by_id("CPGRLE01CHM659N") if code == "ch" else best(t2)), "core")
     print("headline ok %d/8" % ok)
 
 
