@@ -457,7 +457,7 @@ document.addEventListener('keydown',function(e){var t=e.target;if(t&&/INPUT|TEXT
   tick(); setInterval(tick,20000);
 
   // ---- filtre volatilité
-  var vrows=$('#tv tbody tr');
+  var vrows=$$('#tv tbody tr');
   vrows.forEach(function(tr){
     tr.dataset.cls=tr.getAttribute('data-cl')||'';
     tr.dataset.txt=(tr.textContent||'').toLowerCase();
