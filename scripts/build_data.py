@@ -213,6 +213,21 @@ def main():
     except Exception as e:
         print("FAIL spreads: %s" % e, file=sys.stderr)
 
+    # derived: net liquidity = WALCL(M$) /1000 - WTREGEN(G$) - RRPONTSYD(G$)
+    try:
+        def pts_of2(sid):
+            with open(os.path.join(DATA, sid + ".json")) as f:
+                return dict((d, v) for d, v in json.load(f)["points"])
+        w, t, r = pts_of2("fed_assets"), pts_of2("tga"), pts_of2("rrp")
+        common = sorted(set(w) & set(t) & set(r))
+        nl = [[k, round(w[k] / 1000.0 - t[k] - r[k], 2)] for k in common]
+        if len(nl) > 10:
+            written.append(write_series("net_liq", "Liquidite nette", "Md$",
+                                        "Calcule (Fed + Treasury)", "https://fred.stlouisfed.org/series/WALCL",
+                                        "weekly", nl, nl[-1][0], stats(nl)))
+    except Exception as e:
+        print("FAIL net_liq: %s" % e, file=sys.stderr)
+
     try:
         for c in build_cot():
             written.append(write_series(c["id"], "COT net " + c["id"][4:].upper(), "contrats",
