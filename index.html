@@ -854,13 +854,13 @@ var added=0;
 items.forEach(function(i){var k='t:'+(i.t||'').slice(0,55);if(i&&i.l&&!seen[i.l]&&!seen[k]){seen[i.l]=1;seen[k]=1;BK.push(i);added++;}});
 if(added){BK.sort(function(a,b){return new Date(b.d||0)-new Date(a.d||0);});}
 return added;}
-var FEEDS=[['https://think.ing.com/rss/','ING'],['https://investinglive.com/feed/','investingLive'],['https://www.poundsterlinglive.com/news?format=feed&type=rss','Pound Sterling'],['https://news.google.com/rss/search?q=site%3Amufgresearch.com&hl=en-US&gl=US&ceid=US%3Aen','MUFG'],['https://www.fxstreet.com/rss/news','FXStreet'],['https://www.bing.com/news/search?q=site%3Afxstreet.com&format=RSS','FXStreet']];
+var FEEDS=[['https://think.ing.com/rss/','ING'],['https://investinglive.com/feed/','investingLive'],['https://www.poundsterlinglive.com/news?format=feed&type=rss','Pound Sterling'],['https://news.google.com/rss/search?q=site%3Amufgresearch.com&hl=en-US&gl=US&ceid=US%3Aen','MUFG'],['https://www.fxstreet.com/rss/news','FXStreet'],['https://www.bing.com/news/search?q=site%3Afxstreet.com&format=RSS','FXStreet',8]];
 function stamp(){var e=document.getElementById('bkmaj');if(e)e.textContent='maj '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});}
 function refresh(){
   var jobs=FEEDS.map(function(f){
     return fetch('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(f[0])+'&count=25',{cache:'no-store'})
       .then(function(r){return r.json();})
-      .then(function(j){return (j.items||[]).map(function(it){return {s:f[1],c:col(f[1]),t:it.title,l:it.link,d:it.pubDate?new Date(it.pubDate.replace(' ','T')+'Z').toISOString():null,x:(it.description||'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim().slice(0,240)};});})
+      .then(function(j){return (j.items||[]).map(function(it){return {s:f[1],c:col(f[1]),t:it.title,l:it.link,d:(function(){if(!it.pubDate)return null;var t=new Date(it.pubDate.replace(' ','T')+'Z');if(isNaN(t))return null;return new Date(t.getTime()+((f[2]||0)*3600000)).toISOString();})(),x:(it.description||'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim().slice(0,240)};});})
       .catch(function(){return [];});
   });
   Promise.all(jobs).then(function(res){var all=[];res.forEach(function(a){all=all.concat(a);});if(!all.length){markError();return;}var n=merge(all);if(n)render();stamp();});
