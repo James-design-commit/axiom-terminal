@@ -97,8 +97,8 @@ SERIES = [
 
 COT_MARKETS = [
     ("spx", "S&P 500 CONSOLIDATED"),
-    ("ust_10y", "10-YEAR U.S. TREASURY NOTES"),
-    ("dxy", "U.S. DOLLAR INDEX"),
+    ("ust_10y", "10-YEAR U.S. TREASURY NOTES - CHICAGO BOARD"),
+    ("dxy", "U.S. DOLLAR INDEX - ICE"),
     ("eur", "EURO FX"),
     ("gold", "GOLD - COMMODITY EXCHANGE"),
     ("wti", "CRUDE OIL, LIGHT SWEET"),
@@ -110,14 +110,25 @@ def build_cot():
     base = "https://publicreporting.cftc.gov/resource/6dca-aqww.json"
     q = ("?$where=report_date_as_yyyy_mm_dd>'2023-01-01'"
          "&$select=market_and_exchange_names,report_date_as_yyyy_mm_dd,"
-         "noncomm_positions_long_all,noncomm_positions_short_all&$limit=50000")
+         "noncomm_positions_long_all,noncomm_positions_short_all"
+         "&$order=report_date_as_yyyy_mm_dd DESC&$limit=50000")
     rows = json.loads(get(base + urllib.parse.quote(q, safe="?$=&'(),>-")))
     acc = {}
+    counts = {}
+    best = {}
+    for r in rows:
+        nm0 = (r.get("market_and_exchange_names") or "").upper()
+        for k, frag in COT_MARKETS:
+            if frag in nm0:
+                counts[(k, nm0)] = counts.get((k, nm0), 0) + 1
+    for (k, nm0), n in counts.items():
+        if k not in best or n > best[k][1]:
+            best[k] = (nm0, n)
     for r in rows:
         nm = (r.get("market_and_exchange_names") or "").upper()
         key = None
         for k, frag in COT_MARKETS:
-            if frag in nm:
+            if best.get(k) and best[k][0] == nm:
                 key = k
                 break
         if not key:
