@@ -238,6 +238,7 @@ font-size:9.5px;color:var(--dim);font-family:var(--mono)}
 @media(max-width:640px){.ctygrid{grid-template-columns:1fr}}
 body{overflow-x:hidden}
 @media(max-width:860px){.side{display:none!important}}
+.te-kpi{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 10px}.te-c{flex:1 1 120px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:2px}.te-c span{font-size:9px;letter-spacing:.09em;text-transform:uppercase;color:var(--dim);font-family:var(--mono)}.te-c b{font-size:16px;font-family:var(--mono)}.te-c i{font-style:normal;font-size:10px;font-family:var(--mono);color:var(--muted)}.te-c i.pos{color:var(--grn)}.te-c i.neg{color:var(--red)}.te-c em{font-style:normal;font-size:9px;color:var(--dim);font-family:var(--mono)}.te-sum{font-size:12px;line-height:1.55;color:#c7d2de;background:rgba(79,163,255,.06);border-left:2px solid rgba(79,163,255,.5);padding:8px 11px;border-radius:0 7px 7px 0;margin-bottom:10px}
 </style>
 </head>
 <body>
@@ -1390,7 +1391,7 @@ function bars(host,rows,opt){
 function wbView(root){
   root.innerHTML='<div class="mw-head"><div><h2>Économies · 8 devises majeures</h2><div class="mw-sub" id="mwSub">Source Banque mondiale (WDI)</div></div><div class="mw-tabs" id="mwInd"></div></div>'+
     '<div class="mw-grid"><div class="panel mw-chart"><div class="mw-cap" id="mwCap"></div><div id="mwPlot"></div><div class="mw-leg" id="mwLeg"></div></div></div>'+
-    '<div class="panel mw-cty"><div class="mw-cap">Détail par économie · cliquez un pays</div><div class="mw-chips" id="mwChips"></div><div class="mw-cap" id="mwCtyCap"></div><div id="mwBars"></div><div id="mwTbl"></div></div>';
+    '<div class="panel mw-cty"><div class="mw-cap">Détail par économie · cliquez un pays</div><div class="mw-chips" id="mwChips"></div><div class="te-kpi" id="mwKpi"></div><div class="te-sum" id="mwSum"></div><div class="mw-cap" id="mwCtyCap"></div><div id="mwInfl"></div><div id="mwBars"></div><div id="mwTbl"></div></div>';
   var indBox=root.querySelector("#mwInd");
   Object.keys(IND).forEach(function(k){
     var b=el("button","mw-tab"+(k===INDK?" on":""));b.textContent=IND[k];b.onclick=function(){INDK=k;[].forEach.call(indBox.children,function(x){x.classList.toggle("on",x===b);});render();};
@@ -1423,16 +1424,63 @@ function wbView(root){
   function detail(){
     var c=null;WB.countries.forEach(function(x){if(x.iso===CTY)c=x;});
     if(!c)return;
-    root.querySelector("#mwCtyCap").textContent=c.nom+" · contributions à la croissance (points de %) · "+WB.methode_contrib;
+    var lg=c.growth[c.growth.length-1],pg=c.growth[c.growth.length-2];
+    var li=c.infl[c.infl.length-1],pi=c.infl[c.infl.length-2];
+    var lu=c.unemp[c.unemp.length-1],pu=c.unemp[c.unemp.length-2];
+    function kpi(nom,p,pv,u){
+      if(!p)return '<div class="te-c"><span>'+nom+'</span><b>—</b></div>';
+      var d=(pv&&p&&p.v!=null&&pv.v!=null)?(p.v-pv.v):null;
+      return '<div class="te-c"><span>'+nom+'</span><b>'+fmt(p.v,1)+u+'</b><i class="'+(d==null?'':(d<0?'neg':'pos'))+'">'+(d==null?'':'('+(d>=0?'+':'')+fmt(d,1)+')')+'</i><em>'+p.y+'</em></div>';
+    }
+    root.querySelector("#mwKpi").innerHTML=kpi("Croissance",lg,"%",lg?lg.v:null)+kpi("Inflation",li,"%",li?li.v:null)+kpi("Chômage",lu,"%",lu?lu.v:null);
+    var txt="";
+    if(lg&&c.contrib.length){
+      var r=c.contrib[c.contrib.length-1];
+      var best=null;
+      [["conso","la consommation"],["invest","l'investissement"],["public","les dépenses publiques"],["net_exp","les exportations nettes"]].forEach(function(p){
+        var v=r.parts[p[0]];if(best===null||Math.abs(v)>Math.abs(best[1]))best=[p[1],v];
+      });
+      txt="En "+r.y+", la croissance ressort à "+fmt(r.croissance,1)+" %. Le principal moteur est "+best[0]+" ("+(best[1]>=0?"+":"")+fmt(best[1],1)+" pt)";
+      if(r.parts.net_exp<0)txt+=", les exportations nettes retirant "+fmt(Math.abs(r.parts.net_exp),1)+" pt";
+      txt+=".";
+      if(li&&pi)txt+=" Inflation annuelle à "+fmt(li.v,1)+" %, contre "+fmt(pi.v,1)+" % l'année précédente.";
+      if(lu&&pu)txt+=" Chômage à "+fmt(lu.v,1)+" % ("+(lu.v>=pu.v?"en hausse":"en baisse")+" de "+fmt(Math.abs(lu.v-pu.v),1)+" pt).";
+    }else{
+      txt="Composantes non publiées pour cette économie dans la source actuelle.";
+    }
+    root.querySelector("#mwSum").textContent=txt;
+    root.querySelector("#mwCtyCap").textContent=c.nom+" · contributions à la croissance (points de %)";
     var rows=c.contrib.slice(-8);
-    if(!rows.length){root.querySelector("#mwBars").innerHTML='<div class="md-empty">[À VÉRIFIER] composantes non publiées pour cette économie</div>';root.querySelector("#mwTbl").innerHTML="";return;}
-    bars(root.querySelector("#mwBars"),rows,{});
-    var t='<table class="md-table"><thead><tr><th>Année</th><th>PIB</th><th>Conso</th><th>Invest.</th><th>Public</th><th>Net exp.</th></tr></thead><tbody>';
-    rows.slice().reverse().forEach(function(r){
-      t+='<tr><td>'+r.y+'</td><td>'+fmt(r.croissance,1)+'</td><td>'+fmt(r.parts.conso,1)+'</td><td>'+fmt(r.parts.invest,1)+'</td><td>'+fmt(r.parts.public,1)+'</td><td class="'+(r.parts.net_exp<0?"neg":"")+'">'+fmt(r.parts.net_exp,1)+'</td></tr>';
+    if(rows.length){bars(root.querySelector("#mwBars"),rows,{});}else{root.querySelector("#mwBars").innerHTML='<div class="md-empty">[À VÉRIFIER] composantes non publiées pour cette économie</div>';}
+    var byY={};
+    c.growth.forEach(function(p){byY[p.y]=byY[p.y]||{};byY[p.y].g=p.v;});
+    c.infl.forEach(function(p){byY[p.y]=byY[p.y]||{};byY[p.y].i=p.v;});
+    c.unemp.forEach(function(p){byY[p.y]=byY[p.y]||{};byY[p.y].u=p.v;});
+    var ys=Object.keys(byY).map(Number).sort(function(a,b){return b-a;}).slice(0,3);
+    var t='<table class="md-table"><thead><tr><th>Année</th><th>PIB</th><th>Inflation</th><th>Chômage</th></tr></thead><tbody>';
+    ys.forEach(function(y){
+      var r=byY[y];
+      t+='<tr><td>'+y+'</td><td>'+(r.g==null?'—':fmt(r.g,1))+'</td><td>'+(r.i==null?'—':fmt(r.i,1))+'</td><td>'+(r.u==null?'—':fmt(r.u,1))+'</td></tr>';
     });
     t+='</tbody></table>';
     root.querySelector("#mwTbl").innerHTML=t;
+    var map={USA:"us",EMU:"ez",GBR:"gb",JPN:"jp",CHE:"ch",CAN:"ca",AUS:"au",NZL:"nz"};
+    var code=map[c.iso];
+    var box=root.querySelector("#mwInfl");
+    if(!code){box.innerHTML="";return;}
+    Promise.all([
+      get("data/cpi_"+code+".json").catch(function(){return null;}),
+      get("data/core_"+code+".json").catch(function(){return null;})
+    ]).then(function(a){
+      var head=a[0],core=a[1];
+      if(!head){box.innerHTML='<div class="md-empty">[À VÉRIFIER] inflation mensuelle non publiée pour cette économie</div>';return;}
+      var cut=Date.parse(head.points[head.points.length-1][0]);
+      cut=cut-5*365.25*864e5;
+      var ser=[{name:"Inflation",color:"#e9eef4",pts:head.points.filter(function(p){return Date.parse(p[0])>=cut;}).map(function(p){return [Date.parse(p[0]),p[1]];})}];
+      if(core)ser.push({name:"Sous-jacente",color:"#34d3d3",pts:core.points.filter(function(p){return Date.parse(p[0])>=cut;}).map(function(p){return [Date.parse(p[0]),p[1]];})});
+      box.innerHTML='<div class="mw-cap" style="margin-top:10px">Inflation annuelle vs sous-jacente (%) · survolez</div><div id="mwInflPlot"></div>';
+      draw(box.querySelector("#mwInflPlot"),ser,{unit:" %",dec:1,xfmt:function(t){return new Date(t).toLocaleDateString("fr-FR",{month:"short",year:"2-digit"});}});
+    });
   }
   render();
   get("data/wb.json").then(function(d){WB=d;render();}).catch(function(){
