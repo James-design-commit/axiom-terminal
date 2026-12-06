@@ -22,11 +22,13 @@ jobs:
         run: python scripts/build_imf.py
       - name: Build e-Stat prices
         run: python scripts/build_estat.py
+      - name: Build NZ prices
+        run: python scripts/build_nz.py
       - name: Commit
         run: |
           git config user.name "axiom-bot"
           git config user.email "axiom-bot@users.noreply.github.com"
           git add data/cpi_*.json data/core_*.json
-          git diff --cached --quiet || git commit -m "data: inflation mensuelle OCDE 8 economies"
+          git diff --cached --quiet || git commit -m "data: inflation mensuelle 8 economies"
           git pull --rebase origin main
           git push
