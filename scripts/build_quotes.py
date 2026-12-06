@@ -1,0 +1,103 @@
+#!/usr/bin/env python3
+"""Quote tape snapshot: Stooq CSV first, Yahoo chart as fallback.
+Writes data/quotes.json with a true timestamp. Never marks delayed data as live.
+"""
+import csv, io, json, os, sys, urllib.parse, urllib.request
+from datetime import datetime, timezone
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DATA = os.path.join(ROOT, "data")
+UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+                    "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+      "Accept": "text/csv,application/json,*/*"}
+
+SYMBOLS = [
+    ("spx", "SPX", "spx", "^GSPC"),
+    ("ndx", "NDX", "ndx", "^NDX"),
+    ("us10y", "US 10Y", "10usy.b", "^TNX"),
+    ("dxy", "DXY", "dx.f", "DX-Y.NYB"),
+    ("eurusd", "EUR/USD", "eurusd", "EURUSD=X"),
+    ("usdjpy", "USD/JPY", "usdjpy", "USDJPY=X"),
+    ("wti", "WTI", "cl.f", "CL=F"),
+    ("xau", "Or", "xauusd", "GC=F"),
+]
+
+
+def get(url, timeout=20):
+    req = urllib.request.Request(url, headers=UA)
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        if r.status != 200:
+            raise RuntimeError("HTTP %s" % r.status)
+        return r.read().decode("utf-8", "replace")
+
+
+def stooq(sym):
+    url = "https://stooq.com/q/l/?s=" + urllib.parse.quote(sym) + "&f=sd2t2ohlcv&h&e=csv"
+    rows = list(csv.DictReader(io.StringIO(get(url))))
+    if not rows:
+        raise RuntimeError("empty stooq row")
+    r = rows[0]
+    last = float(r["Close"])
+    op = float(r["Open"])
+    if last <= 0:
+        raise RuntimeError("bad close")
+    return {"last": last, "prev": op, "ts": r.get("Date", "") + " " + r.get("Time", ""),
+            "source": "Stooq", "source_url": "https://stooq.com/q/?s=" + sym}
+
+
+def yahoo(sym):
+    url = ("https://query2.finance.yahoo.com/v8/finance/chart/" + urllib.parse.quote(sym)
+           + "?interval=1d&range=5d")
+    raw = json.loads(get(url))
+    res = raw["chart"]["result"][0]
+    closes = [c for c in res["indicators"]["quote"][0]["close"] if c is not None]
+    if not closes:
+        raise RuntimeError("empty yahoo series")
+    last = float(closes[-1])
+    prev = float(closes[-2]) if len(closes) > 1 else last
+    ts = datetime.fromtimestamp(res["meta"].get("regularMarketTime", 0), timezone.utc)
+    return {"last": last, "prev": prev, "ts": ts.isoformat(timespec="minutes"),
+            "source": "Yahoo", "source_url": "https://finance.yahoo.com/quote/" + sym}
+
+
+def main():
+    os.makedirs(DATA, exist_ok=True)
+    out = []
+    errors = []
+    for sid, label, sq, yh in SYMBOLS:
+        row = None
+        for fn in (stooq, yahoo):
+            try:
+                row = fn(sq if fn is stooq else yh)
+                break
+            except Exception as e:
+                errors.append("%s/%s: %s" % (sid, fn.__name__, str(e)[:80]))
+        if not row:
+            continue
+        chg = None
+        if row["prev"]:
+            chg = round((row["last"] - row["prev"]) / row["prev"] * 100, 2)
+        out.append({"id": sid, "label": label, "last": row["last"],
+                    "change_pct": chg, "as_of": row["ts"],
+                    "source": row["source"], "source_url": row["source_url"]})
+    if not out:
+        print("no quote at all", file=sys.stderr)
+        print(json.dumps(errors), file=sys.stderr)
+        sys.exit(1)
+    payload = {
+        "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "mode": "snapshot",
+        "delayed": True,
+        "as_of": max(q["as_of"] for q in out),
+        "quotes": out,
+        "errors": errors,
+    }
+    with open(os.path.join(DATA, "quotes.json"), "w") as f:
+        json.dump(payload, f, ensure_ascii=False, separators=(",", ":"))
+    print("wrote %d/%d quotes" % (len(out), len(SYMBOLS)))
+    if errors:
+        print(json.dumps(errors), file=sys.stderr)
+
+
+if __name__ == "__main__":
+    main()
