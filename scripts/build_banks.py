@@ -17,7 +17,7 @@ FEEDS = [
 ]
 
 TAG = re.compile(r"<[^>]+>")
-CAP = 30
+CAP = 20
 
 
 def clean(s, n=240):
@@ -108,7 +108,7 @@ def main():
         print("aucun element, fichier conserve", notes, flush=True)
         return
     items.sort(key=lambda r: r.get("d") or "", reverse=True)
-    payload = {"updated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "items": items[:120]}
+    payload = {"updated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "items": items[:150]}
     with open(OUT, "w") as f:
         json.dump(payload, f, ensure_ascii=False, separators=(",", ":"))
     srcs = sorted(set(i["s"] for i in payload["items"]))
