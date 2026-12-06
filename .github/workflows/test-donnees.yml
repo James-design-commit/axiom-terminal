@@ -1,0 +1,38 @@
+name: test-donnees
+on:
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: FRED brut, derniers points (cle reelle)
+        env:
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+        run: |
+          python - <<'PY'
+          import json, os, urllib.parse, urllib.request
+          k = os.environ["FRED_API_KEY"]
+          for sid in ["DGS10", "DGS2", "WALCL", "WTREGEN"]:
+              q = urllib.parse.urlencode({"series_id": sid, "api_key": k, "file_type": "json",
+                                          "observation_start": "2026-11-20"})
+              d = json.load(urllib.request.urlopen("https://api.stlouisfed.org/fred/series/observations?" + q))
+              print(sid, [(o["date"], o["value"]) for o in d["observations"]][-4:])
+          PY
+      - name: Cle invalide, controle keep-last-valid
+        env:
+          FRED_API_KEY: INVALID_KEY_TEST_0000
+        run: |
+          cp data/us_10y.json /tmp/before.json
+          python scripts/build_data.py 2>&1 | tail -5 || true
+          python - <<'PY'
+          import json
+          b = json.load(open("/tmp/before.json")); a = json.load(open("data/us_10y.json"))
+          print("AVANT as_of", b["as_of"], "dernier", b["points"][-1])
+          print("APRES as_of", a["as_of"], "dernier", a["points"][-1])
+          print("VALEUR CONSERVEE", a["points"][-1] == b["points"][-1])
+          print("NAN PRESENT", any(str(p[1]).lower() in ("nan", "none") for p in a["points"]))
+          PY
