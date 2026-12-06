@@ -1614,5 +1614,53 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 })();
 
 </script>
+<script>
+(function(){
+  function $(s){return document.querySelector(s);}
+  var IMP={High:3,Medium:2,Low:1};
+  function esc(s){return String(s==null?"":s).replace(/[&<>]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];});}
+  function dkey(d){return d.toISOString().slice(0,10);}
+  function dayLabel(d){return d.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"short"}).toUpperCase();}
+  function row(it){
+    var d=new Date(it.date);
+    var tm=d.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit",timeZone:"America/Port-au-Prince"});
+    var imp=IMP[it.impact]||1;
+    var act=it.actual||"";
+    return '<tr class="calrow" data-imp="'+imp+'" data-cc="'+it.country+'">'
+      +'<td class="tm">'+tm+'</td>'
+      +'<td style="text-align:left;font-family:var(--mono);font-size:10.5px;color:var(--muted)">'+it.country+'</td>'
+      +'<td style="text-align:left">'+(imp===3?'●●●':imp===2?'●●':'●')+'</td>'
+      +'<td class="ev"><b>'+esc(it.title)+'</b></td>'
+      +'<td style="text-align:right;font-family:var(--mono);color:'+(act?'var(--grn)':'var(--dim)')+'">'+(act?esc(act):'—')+'</td>'
+      +'<td style="text-align:right;font-family:var(--mono);color:var(--muted)">'+(it.forecast?esc(it.forecast):'—')+'</td>'
+      +'<td style="text-align:right;font-family:var(--mono);color:var(--muted)">'+(it.previous?esc(it.previous):'—')+'</td></tr>';
+  }
+  function fill(table,items){
+    var tb=table.querySelector("tbody"); if(!tb)return;
+    var html="",last="";
+    items.forEach(function(it){
+      var d=new Date(it.date),k=dkey(d);
+      if(k!==last){html+='<tr class="daysep"><td colspan="7">'+dayLabel(d)+'</td></tr>';last=k;}
+      html+=row(it);
+    });
+    tb.innerHTML=html||'<tr><td colspan="7" style="color:var(--dim);padding:14px">aucun evenement</td></tr>';
+  }
+  var lastData=null;
+  function render(){
+    if(!lastData)return;
+    var t=$("#calWeek"),p=$("#calPast"),now=Date.now();
+    var items=lastData.items.slice().sort(function(a,b){return new Date(a.date)-new Date(b.date);});
+    var past=items.filter(function(i){return new Date(i.date).getTime()<now-30*60000;}).reverse().slice(0,40);
+    var fut=items.filter(function(i){return new Date(i.date).getTime()>=now-30*60000;});
+    if(t)fill(t,fut); if(p)fill(p,past);
+    var st=document.getElementById("calstamp");
+    if(!st){st=document.createElement("div");st.id="calstamp";st.style.cssText="font-family:var(--mono);font-size:10px;color:var(--dim);padding:6px 2px";var host=(t&&t.parentNode)||document.body;host.insertBefore(st,host.firstChild);}
+    st.textContent="donnees "+new Date(lastData.generated_at).toLocaleString("fr-FR",{hour:"2-digit",minute:"2-digit"})+" · "+lastData.source+" · rafraichi toutes les 15 min";
+  }
+  function load(){ fetch("data/calendar.json",{cache:"no-store"}).then(function(r){return r.json();}).then(function(d){lastData=d;render();}).catch(function(){}); }
+  function boot(){ if(!document.getElementById("calWeek"))return; load(); setInterval(load,60000); }
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);else boot();
+})();
+</script>
 </body>
 </html>
