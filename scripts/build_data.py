@@ -213,18 +213,33 @@ def main():
     except Exception as e:
         print("FAIL spreads: %s" % e, file=sys.stderr)
 
-    # derived: net liquidity = WALCL(M$) /1000 - WTREGEN(G$) - RRPONTSYD(G$)
+    # derived: net liquidity, units resolved from FRED metadata
     try:
-        def pts_of2(sid):
-            with open(os.path.join(DATA, sid + ".json")) as f:
-                return dict((d, v) for d, v in json.load(f)["points"])
-        w, t, r = pts_of2("fed_assets"), pts_of2("tga"), pts_of2("rrp")
-        common = sorted(set(w) & set(t) & set(r))
-        nl = [[k, round(w[k] / 1000.0 - t[k] - r[k], 2)] for k in common]
-        if len(nl) > 10:
-            written.append(write_series("net_liq", "Liquidite nette", "Md$",
-                                        "Calcule (Fed + Treasury)", "https://fred.stlouisfed.org/series/WALCL",
-                                        "weekly", nl, nl[-1][0], stats(nl)))
+        def units_bn(sid):
+            q = urllib.parse.urlencode({"series_id": sid, "api_key": FRED_KEY, "file_type": "json"})
+            raw = json.loads(get("https://api.stlouisfed.org/fred/series?" + q))
+            u = (raw.get("seriess") or [{}])[0].get("units", "")
+            if "Billion" in u:
+                return 1.0
+            if "Million" in u:
+                return 0.001
+            if "Trillion" in u:
+                return 1000.0
+            return None
+        mw, mt, mr = units_bn("WALCL"), units_bn("WTREGEN"), units_bn("RRPONTSYD")
+        if mw and mt and mr:
+            def pts_of3(sid):
+                with open(os.path.join(DATA, sid + ".json")) as f:
+                    return dict((d, v) for d, v in json.load(f)["points"])
+            w, t, r = pts_of3("fed_assets"), pts_of3("tga"), pts_of3("rrp")
+            common = sorted(set(w) & set(t) & set(r))
+            nl = [[k, round(w[k] * mw - t[k] * mt - r[k] * mr, 1)] for k in common]
+            if len(nl) > 10:
+                written.append(write_series("net_liq", "Liquidite nette", "Md$",
+                                            "Calcule (Fed + Treasury)", "https://fred.stlouisfed.org/series/WALCL",
+                                            "weekly", nl, nl[-1][0], stats(nl)))
+        else:
+            print("net_liq skipped: units unknown", file=sys.stderr)
     except Exception as e:
         print("FAIL net_liq: %s" % e, file=sys.stderr)
 
