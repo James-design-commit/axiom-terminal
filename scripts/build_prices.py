@@ -26,6 +26,18 @@ def get(path, **params):
         return json.loads(r.read().decode("utf-8"))
 
 
+def by_id(sid):
+    try:
+        obs = get("/series/observations", series_id=sid, units="pc1", observation_start="2022-01-01")
+    except Exception as e:
+        print("OBS FAIL", sid, e)
+        return None
+    pts = [[o["date"], float(o["value"])] for o in obs.get("observations", []) if o.get("value") not in (".", "", None)]
+    if len(pts) < 24:
+        return None
+    return (sid, pts, pts[-1][0])
+
+
 def best(term):
     try:
         res = get("/series/search", search_text=term, limit=25, order_by="search_rank")
@@ -39,7 +51,9 @@ def best(term):
         t = (s.get("title") or "").lower()
         if "consumer price index" not in t and "harmonized index of consumer prices" not in t:
             continue
-        if "pce" in t:
+        if "pce" in t or "less" in t or "except" in t:
+            continue
+        if "all items" not in t:
             continue
         cands.append(s["id"])
     newest = None
@@ -92,9 +106,9 @@ def main():
         return
     ok = 0
     for code, nom, t1, t2 in C:
-        if write(code, nom, best(t1), "head"):
+        if write(code, nom, (by_id("CPIAUCSL") if code == "us" else best(t1)), "head"):
             ok += 1
-        write(code, nom, best(t2), "core")
+        write(code, nom, (by_id("CPILFESL") if code == "us" else best(t2)), "core")
     print("headline ok %d/8" % ok)
 
 
