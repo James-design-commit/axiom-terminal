@@ -20,6 +20,8 @@ jobs:
         run: python scripts/build_oecd_prices.py
       - name: Build IMF prices
         run: python scripts/build_imf.py
+      - name: Build e-Stat prices
+        run: python scripts/build_estat.py
       - name: Commit
         run: |
           git config user.name "axiom-bot"
