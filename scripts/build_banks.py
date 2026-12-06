@@ -13,7 +13,7 @@ FEEDS = [
     ("https://www.poundsterlinglive.com/news?format=feed&type=rss", "Pound Sterling"),
     ("https://news.google.com/rss/search?q=site%3Amufgresearch.com&hl=en-US&gl=US&ceid=US%3Aen", "MUFG"),
     ("https://www.fxstreet.com/rss/news", "FXStreet"),
-    ("https://www.fxstreet.com/rss/analysis", "FXStreet"),
+    ("https://www.bing.com/news/search?q=site%3Afxstreet.com&format=RSS", "FXStreet"),
 ]
 
 TAG = re.compile(r"<[^>]+>")
