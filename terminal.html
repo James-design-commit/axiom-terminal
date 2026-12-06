@@ -1,118 +1,140 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>JAMES · Macro Terminal</title>
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AXIOM · James Terminal</title>
 <style>
-:root{
-  --bg:#050505; --panel:#0B0B0C; --line:#3A3115; --txt:#E8E6DF; --label:#8A8A8A;
-  --gold:#F5C518; --cyan:#22D3EE; --up:#2ECC71; --down:#FF4D4D; --amber:#F59E0B;
-  --mono:ui-monospace,"SF Mono","Cascadia Mono",Consolas,monospace;
-  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
-}
-*{box-sizing:border-box;margin:0;padding:0}
-html,body{background:var(--bg);color:var(--txt);font-family:var(--sans);font-size:13px}
-body{padding:0 0 40px}
-.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
-/* sessions */
-#sessions{height:36px;display:flex;align-items:center;gap:18px;padding:0 14px;border-bottom:1px solid var(--line);background:var(--panel);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--label);overflow-x:auto;white-space:nowrap}
-#sessions b{color:var(--txt);font-weight:600;letter-spacing:.08em}
-.sess{display:flex;align-items:center;gap:6px}
-.sess i{width:5px;height:5px;border-radius:0;display:inline-block;background:#3a3a3a}
-.sess.on i{background:var(--up)}
-.sess.on{color:var(--txt)}
-#clocks{margin-left:auto;display:flex;gap:16px}
-#clocks span{color:var(--txt);font-family:var(--mono);letter-spacing:0}
-/* tape */
-#tape{height:28px;display:flex;align-items:center;gap:20px;padding:0 14px;background:var(--panel);border-bottom:1px solid var(--line);overflow-x:auto;white-space:nowrap;font-size:11px}
-#tape .tag{color:var(--amber);font-size:9px;letter-spacing:.14em;text-transform:uppercase;border:1px solid var(--line);padding:2px 6px}
-#tape .q{display:flex;gap:7px;align-items:baseline;font-family:var(--mono)}
-#tape .q span:first-child{color:var(--label);font-family:var(--sans);font-size:10px;letter-spacing:.08em}
-#tape .q .c{font-size:10px}
-.up{color:var(--up)} .dn{color:var(--down)}
-/* layout */
-#app{display:flex;align-items:flex-start;gap:0}
-#menu{width:200px;flex:0 0 200px;border-right:1px solid var(--line);min-height:calc(100vh - 64px);padding:10px 0;position:sticky;top:0;background:var(--panel)}
-#menu h4{font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--label);padding:8px 12px 6px;font-weight:600}
-#menu a{display:block;padding:7px 12px;color:var(--txt);text-decoration:none;font-size:11.5px;border-left:2px solid transparent}
-#menu a:hover{border-left-color:var(--gold);background:#0f0f10}
-#menu a.off{color:#5c5c5c;pointer-events:none}
-main{flex:1;min-width:0;padding:8px}
-.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.col{display:flex;flex-direction:column;gap:8px;min-width:0}
-/* panel */
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:2px;position:relative}
-.panel:before,.panel:after{content:"";position:absolute;width:8px;height:8px;border:1px solid var(--line);pointer-events:none}
-.panel:before{top:-1px;left:-1px;border-right:0;border-bottom:0}
-.panel:after{bottom:-1px;right:-1px;border-left:0;border-top:0}
-.ph{display:flex;align-items:baseline;gap:8px;padding:8px 10px;border-bottom:1px solid var(--line)}
-.ph h2{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--label);font-weight:600}
-.ph .meta{margin-left:auto;font-size:9px;color:#5f5f5f;letter-spacing:.06em}
-.pb{padding:8px 10px}
-/* tile */
-.tile{border:1px solid #1d1a10;background:#0a0a0b;border-radius:2px;padding:8px;position:relative}
-.tile .tl{font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--label)}
-.tile .tv{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:18px;text-align:right;margin-top:4px;letter-spacing:-.01em}
-.tile .tv small{font-size:10px;color:var(--label);margin-left:2px}
-.tile .td{display:flex;justify-content:space-between;font-size:11px;font-family:var(--mono);margin-top:2px}
-.tile .td .l{color:var(--label);font-family:var(--sans);font-size:10px}
-.spark{display:block;width:100%;height:26px;margin-top:6px}
-.gauge{height:2px;background:#1c1c1c;margin-top:6px;position:relative}
-.gauge i{position:absolute;top:-2px;width:3px;height:6px;background:var(--cyan)}
-.tf{display:flex;justify-content:space-between;font-size:9px;color:#5f5f5f;margin-top:6px;gap:6px}
-.tf a{color:#5f5f5f;text-decoration:none}
-.stale{color:var(--amber);border:1px solid var(--line);padding:0 4px;font-size:8px;letter-spacing:.1em}
+:root{--bg:#050505;--panel:#0B0B0C;--line:#3A3115;--txt:#E8E6DF;--lab:#8A8A8A;--gold:#F5C518;--cyan:#22D3EE;--up:#2ECC71;--dn:#FF4D4D;--amber:#F59E0B}
+*{box-sizing:border-box;margin:0;padding:0;min-width:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--txt);font:12px/1.35 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow:hidden}
+a{color:var(--lab);text-decoration:none}
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:#050505}
+::-webkit-scrollbar-thumb{background:#3A3115}
+#sessions{height:36px;display:flex;align-items:center;gap:16px;padding:0 10px;border-bottom:1px solid var(--line);background:var(--panel);font-size:10px;letter-spacing:.08em;color:var(--lab);white-space:nowrap;overflow:hidden}
+.sess{display:flex;align-items:center;gap:5px}
+.sess i{width:5px;height:5px;background:var(--up);display:inline-block}
+#tape{height:28px;display:flex;align-items:center;gap:14px;padding:0 10px;border-bottom:1px solid var(--line);background:var(--panel);font-size:11px;white-space:nowrap;overflow:hidden}
+#tape .tag{color:var(--gold);font-size:10px;letter-spacing:.1em}
+#tape .q{display:inline-flex;gap:5px}
+#tape .q b{font-weight:500;color:var(--lab);font-size:10px}
+#app{height:calc(100vh - 64px);display:grid;grid-template-columns:200px 1fr}
+#menu{border-right:1px solid var(--line);background:var(--panel);overflow-y:auto;padding:6px 0 20px}
+#menu h4{font-size:9px;letter-spacing:.14em;color:#6b6b6b;text-transform:uppercase;padding:10px 10px 5px;font-weight:600}
+.nv{display:block;width:100%;text-align:left;background:none;border:0;border-left:2px solid transparent;color:var(--lab);padding:6px 10px;font:inherit;font-size:11px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nv:hover{color:var(--txt)}
+.nv.active{color:var(--gold);border-left-color:var(--gold);background:#12100a}
+.nv.all{border:1px solid var(--line);border-left:2px solid transparent;margin:4px 8px;width:calc(100% - 16px);text-align:center;color:var(--gold)}
+.nv.all.active{border-color:var(--gold)}
+main{position:relative;height:100%;overflow:hidden}
+.view{display:none!important}
+.view.active{display:block!important}
+#view-macro.active{display:grid!important;grid-template-columns:1fr 1.15fr 1fr;gap:8px;padding:8px;height:100%;overflow:hidden}
+#filterbar{display:none;align-items:center;gap:10px;padding:5px 8px;margin:8px 8px 0;border:1px solid var(--gold);background:#12100a;font-size:10px;letter-spacing:.06em;color:var(--gold)}
+#filterbar.on{display:flex}
+#filterbar button{background:none;border:1px solid var(--gold);color:var(--gold);font:inherit;font-size:9px;padding:2px 6px;cursor:pointer}
+.col{min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding-right:2px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:2px;position:relative;flex:0 0 auto}
+.panel::before{content:"";position:absolute;inset:0;pointer-events:none;
+background:linear-gradient(var(--line),var(--line)) 0 0/6px 1px no-repeat,
+linear-gradient(var(--line),var(--line)) 0 0/1px 6px no-repeat,
+linear-gradient(var(--line),var(--line)) 100% 0/6px 1px no-repeat,
+linear-gradient(var(--line),var(--line)) 100% 0/1px 6px no-repeat,
+linear-gradient(var(--line),var(--line)) 0 100%/6px 1px no-repeat,
+linear-gradient(var(--line),var(--line)) 0 100%/1px 6px no-repeat,
+linear-gradient(var(--line),var(--line)) 100% 100%/6px 1px no-repeat,
+linear-gradient(var(--line),var(--line)) 100% 100%/1px 6px no-repeat}
+.panel.collapsed .pb{display:none}
+.ph{display:flex;align-items:center;gap:8px;padding:7px 10px;border-bottom:1px solid var(--line);min-height:28px}
+.ph h2{font-size:10px;letter-spacing:.12em;text-transform:uppercase;font-weight:600;color:var(--txt)}
+.ph .meta{font-size:9px;color:var(--lab);margin-left:auto;letter-spacing:.06em;white-space:nowrap}
+.ph button{background:none;border:1px solid var(--line);color:var(--lab);font:inherit;font-size:9px;letter-spacing:.08em;padding:2px 6px;cursor:pointer}
+.pb{padding:8px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .grid1{display:grid;grid-template-columns:1fr;gap:6px}
-/* catalysts */
-.empty{padding:14px 10px;color:var(--label);font-size:11px;line-height:1.5}
-.empty b{color:var(--amber);font-weight:600}
-/* responsive */
-@media(max-width:1279px){.cols{grid-template-columns:repeat(2,minmax(0,1fr))}#menu{width:56px;flex:0 0 56px}#menu a,#menu h4{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:7px 6px;font-size:10px}}
-@media(max-width:767px){.cols{grid-template-columns:1fr}#menu{display:none}#clocks{display:none}}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-@media print{body{background:#fff;color:#000}#menu,#sessions,#tape{display:none}.panel{break-inside:avoid;border-color:#999}.cols{grid-template-columns:1fr 1fr 1fr}}
+.tile{border:1px solid var(--line);border-radius:2px;background:#070708;padding:6px 8px;min-width:0}
+.tl{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:600;color:var(--txt);white-space:nowrap;overflow:hidden}
+.tl .nm{overflow:hidden;text-overflow:ellipsis}
+.stale{color:var(--amber);border:1px solid var(--amber);font-size:8px;padding:0 3px;letter-spacing:.06em;margin-left:auto}
+.closed{color:var(--lab);border:1px solid #2a2a2a;font-size:8px;padding:0 3px;letter-spacing:.06em;margin-left:auto}
+.tv{display:flex;align-items:flex-end;gap:6px;margin:2px 0 1px}
+.tv .val{font-size:18px;font-variant-numeric:tabular-nums;letter-spacing:-.01em;white-space:nowrap}
+.tv small{font-size:10px;color:var(--lab);padding-bottom:2px}
+.tv .spark{width:52px;height:18px;flex:0 0 52px;margin-left:auto}
+.vars{display:flex;flex-direction:column;align-items:flex-end;font-size:9px;line-height:1.25;color:var(--lab);white-space:nowrap}
+.vars b{font-weight:500}
+.up{color:var(--up)}.dn{color:var(--dn)}
+.gauge{height:2px;background:#1c1c1c;position:relative;margin:5px 0 4px}
+.gauge i{position:absolute;top:-2px;width:1px;height:6px;background:var(--gold)}
+.tf{display:flex;justify-content:space-between;gap:6px;font-size:9px;color:var(--lab);letter-spacing:.04em;white-space:nowrap;overflow:hidden}
+.tf a{color:#6f6f6f;text-decoration:underline}
+.empty{font-size:11px;color:var(--lab);line-height:1.6;padding:6px 2px}
+table.cat{width:100%;border-collapse:collapse;font-size:11px}
+table.cat th{text-align:left;font-size:9px;letter-spacing:.1em;color:#6b6b6b;font-weight:600;padding:3px 6px;border-bottom:1px solid var(--line)}
+table.cat td{padding:4px 6px;border-bottom:1px solid #151515;vertical-align:top}
+table.cat td.d{color:var(--gold);white-space:nowrap;font-variant-numeric:tabular-nums}
+table.cat td.s{color:var(--lab);font-size:9px;text-align:right;white-space:nowrap}
+.flag{color:var(--amber);font-size:9px;letter-spacing:.06em}
+#view-research{padding:10px;height:100%;overflow-y:auto}
+.rbar{display:flex;gap:8px;align-items:center;margin-bottom:10px;padding:6px 8px;border:1px solid var(--line);background:var(--panel)}
+.rbar label{font-size:9px;letter-spacing:.1em;color:#6b6b6b}
+.rbar select{background:#070708;color:var(--txt);border:1px solid var(--line);font:inherit;font-size:11px;padding:3px 6px}
+.rgrid{display:grid;grid-template-columns:360px 1fr;gap:8px;align-items:start}
+.rlist{display:flex;flex-direction:column;gap:6px}
+.rcard{border:1px solid var(--line);background:#070708;padding:8px;cursor:pointer;min-width:0}
+.rcard.sel{border-color:var(--gold)}
+.rcard h3{font-size:12px;font-weight:600;color:var(--txt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rcard .m{font-size:9px;color:var(--lab);letter-spacing:.06em;margin-top:3px;display:flex;gap:8px}
+.rcard .tag{border:1px solid var(--line);color:var(--gold);font-size:8px;padding:0 4px}
+.rdoc{border:1px solid var(--line);background:var(--panel);padding:14px 16px;min-height:420px}
+.rdoc h1{font-size:15px;font-weight:600;margin-bottom:6px}
+.rdoc .meta2{font-size:9px;color:var(--lab);letter-spacing:.08em;margin-bottom:12px;border-bottom:1px solid var(--line);padding-bottom:8px}
+.rdoc p{font-size:12px;line-height:1.7;color:#cfcdc6;margin-bottom:10px;max-width:78ch}
+@media (max-width:1279px){#view-macro.active{grid-template-columns:1fr 1fr}.col.c3{grid-column:1/-1;flex-direction:row;flex-wrap:wrap}.col.c3 .panel{flex:1 1 320px}}
+@media (max-width:767px){#app{grid-template-columns:1fr}#menu{display:none}#view-macro.active{grid-template-columns:1fr}.rgrid{grid-template-columns:1fr}}
+@media print{@page{size:A4 landscape;margin:8mm}body{overflow:visible;background:#fff;color:#000}#menu,#tape,#sessions{display:none}#app{display:block;height:auto}#view-macro.active{display:block!important}.col{overflow:visible}}
 </style>
+
 </head>
 <body>
 <div id="sessions"></div>
 <div id="tape"><span class="tag">chargement</span></div>
 <div id="app">
 <aside id="menu">
-  <h4>Macro</h4>
-  <a href="#p-regime">Régime</a>
-  <a href="#p-liquidite">Liquidité</a>
-  <a href="#p-taux">Taux</a>
-  <a href="#p-credit">Crédit</a>
-  <a href="#p-fx">FX</a>
-  <a href="#p-commo">Commodités</a>
-  <a href="#p-pos">Positionnement</a>
-  <a href="#p-cat">Catalyseurs</a>
-  <h4>Recherche</h4>
-  <a href="#p-rech">Recherche &amp; Institutionnels</a>
+  <h4>Vues</h4>
+  <button class="nv active" data-view="macro">Terminal macro</button>
+  <button class="nv" data-view="research">Recherche &amp; institutionnels</button>
+  <h4>Filtres</h4>
+  <button class="nv all active" data-filter="">TOUT AFFICHER (GLOBAL)</button>
+  <button class="nv" data-filter="regime">Régime &amp; liquidité</button>
+  <button class="nv" data-filter="taux">Taux &amp; crédit</button>
+  <button class="nv" data-filter="fx">FX &amp; commodités</button>
+  <button class="nv" data-filter="pos">Positionnement &amp; catalyseurs</button>
+  <button class="nv" data-filter="pays">Filtre pays (globe)</button>
 </aside>
 <main>
- <div class="cols">
-  <div class="col">
-    <section class="panel" id="p-regime"><div class="ph"><h2>Régime</h2><div class="meta" id="m-regime">—</div></div><div class="pb"><div class="grid2" id="g-regime"></div></div></section>
-    <section class="panel" id="p-liquidite"><div class="ph"><h2>Liquidité</h2><div class="meta" id="m-liq">—</div></div><div class="pb"><div class="grid1" id="g-liq"></div></div></section>
-    <section class="panel" id="p-cat"><div class="ph"><h2>Catalyseurs &amp; surprises</h2><div class="meta">calendrier officiel</div></div><div class="pb" id="cat"><div class="empty">Calendrier non branché. <b>[À VÉRIFIER]</b> — sources à connecter : BLS (bls.gov/schedule), BEA (bea.gov/news/schedule), Federal Reserve (federalreserve.gov/monetarypolicy/fomccalendars.htm). Aucune date n'est affichée tant que le flux n'est pas validé.</div></div></section>
+ <div id="filterbar"><span>FILTRE ACTIF : <b id="fname"></b></span><button id="freset">× RÉINITIALISER (VOIR TOUT)</button></div>
+ <section class="view active" id="view-macro">
+  <div class="col c1">
+    <section class="panel" id="p-regime" data-sec="regime"><div class="ph"><h2>Régime &amp; liquidité</h2><div class="meta" id="m-regime">—</div></div><div class="pb"><div class="grid2" id="g-regime"></div><div class="empty" id="regimeNote">CPI, core PCE, chômage et PIB : séries non branchées. <span class="flag">[À VÉRIFIER]</span> — aucune valeur inventée.</div></div></section>
+    <section class="panel" id="p-liquidite" data-sec="regime"><div class="ph"><h2>Liquidité nette Fed</h2><div class="meta" id="m-liq">—</div></div><div class="pb"><div class="grid1" id="g-liq"></div></div></section>
+    <section class="panel" id="p-cat" data-sec="pos"><div class="ph"><h2>Catalyseurs &amp; surprises</h2><div class="meta">calendrier officiel</div></div><div class="pb" id="cat"><table class="cat"><thead><tr><th>Date</th><th>Événement</th><th>Source</th></tr></thead><tbody id="catBody"></tbody></table></div></section>
   </div>
-  <div class="col">
-    <section class="panel" id="p-globe"><div class="ph"><h2>Globe</h2><div class="meta" id="m-globe">banques centrales</div><button id="gToggle" style="margin-left:8px;background:none;border:1px solid var(--line);color:var(--label);font-size:9px;letter-spacing:.1em;padding:2px 6px;cursor:pointer">MASQUER</button></div><div class="pb" style="padding:6px"><div id="globeBox" style="height:320px;position:relative"><canvas id="globeCanvas" style="display:block;width:100%;height:320px;cursor:grab"></canvas><div id="globeTip" style="position:absolute;left:6px;bottom:4px;font-size:9px;color:#5f5f5f;letter-spacing:.08em"></div></div><div id="globeFallback" style="display:none;padding:8px;color:var(--label);font-size:11px;line-height:1.6"></div></div></section>
-    <section class="panel" id="p-taux"><div class="ph"><h2>Taux</h2><div class="meta" id="m-taux">—</div></div><div class="pb"><div class="grid2" id="g-taux"></div></div></section>
-    <section class="panel" id="p-credit"><div class="ph"><h2>Crédit</h2><div class="meta" id="m-credit">—</div></div><div class="pb"><div class="grid2" id="g-credit"></div></div></section>
+  <div class="col c2">
+    <section class="panel" id="p-globe" data-sec="regime taux fx pos"><div class="ph"><h2>Globe</h2><div class="meta" id="m-globe">banques centrales</div><button id="gToggle">Masquer le Globe</button></div><div class="pb"><div id="globeBox" style="height:300px;position:relative"><canvas id="globeCanvas" style="display:block;width:100%;height:300px;cursor:grab"></canvas><div id="globeTip" style="position:absolute;left:4px;bottom:2px;font-size:9px;color:#5f5f5f;letter-spacing:.08em"></div></div><div id="globeFallback" style="display:none;padding:8px;color:#8A8A8A;font-size:11px;line-height:1.6"></div><div id="globeChips" style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px"></div></div></section>
+    <section class="panel" id="p-taux" data-sec="taux"><div class="ph"><h2>Courbe des taux US</h2><div class="meta" id="m-taux">—</div></div><div class="pb"><div class="grid2" id="g-taux"></div></div></section>
+    <section class="panel" id="p-credit" data-sec="taux"><div class="ph"><h2>Spreads de crédit</h2><div class="meta" id="m-credit">—</div></div><div class="pb"><div class="grid2" id="g-credit"></div></div></section>
   </div>
-  <div class="col">
-    <section class="panel" id="p-fx"><div class="ph"><h2>FX</h2><div class="meta" id="m-fx">—</div></div><div class="pb"><div class="grid2" id="g-fx"></div></div></section>
-    <section class="panel" id="p-commo"><div class="ph"><h2>Commodités</h2><div class="meta" id="m-commo">—</div></div><div class="pb"><div class="grid2" id="g-commo"></div></div></section>
-    <section class="panel" id="p-pos"><div class="ph"><h2>Positionnement</h2><div class="meta" id="m-pos">—</div></div><div class="pb"><div class="grid2" id="g-pos"></div></div></section>
-    <section class="panel" id="p-rech"><div class="ph"><h2>Recherche &amp; Institutionnels</h2><div class="meta">vue secondaire</div></div><div class="pb"><div class="empty">Flux ING, MUFG, investingLive, Pound Sterling Live, FXStreet conservé. Intégration à l'interface P1 en cours ; la vue héritée reste accessible sur <a href="/index.html#v-banks" style="color:var(--gold)">l'ancienne page</a> jusqu'au basculement.</div></div></section>
+  <div class="col c3">
+    <section class="panel" id="p-fx" data-sec="fx"><div class="ph"><h2>FX &amp; différentiels</h2><div class="meta" id="m-fx">—</div></div><div class="pb"><div class="grid2" id="g-fx"></div></div></section>
+    <section class="panel" id="p-commo" data-sec="fx"><div class="ph"><h2>Matières premières</h2><div class="meta" id="m-commo">—</div></div><div class="pb"><div class="grid2" id="g-commo"></div></div></section>
+    <section class="panel" id="p-pos" data-sec="pos"><div class="ph"><h2>Positionnement COT</h2><div class="meta" id="m-pos">—</div></div><div class="pb"><div class="grid2" id="g-pos"></div><div class="empty" id="cotNote">10Y T-Note CBOT 043602 : aucune ligne publiée après 2026-11-20 dans le rapport TFF. <span class="flag">[À VÉRIFIER]</span></div></div></section>
   </div>
- </div>
+ </section>
+ <section class="view" id="view-research">
+   <div class="rbar"><label>INSTITUTION</label><select id="rInst"><option value="">Toutes</option></select><label>MOIS</label><select id="rMonth"><option value="">Tous</option></select><span id="rCount" style="margin-left:auto;font-size:9px;color:#8A8A8A"></span></div>
+   <div class="rgrid"><div class="rlist" id="rList"></div><article class="rdoc" id="rDoc"></article></div>
+ </section>
 </main>
 </div>
+
 <script>
 "use strict";
 var FREQ={daily:86400,weekly:604800,monthly:2592000};
@@ -185,24 +207,37 @@ function staleAt(iso,freqSec,nowMs){
 }
 /*CAL_END*/
 function stale(s){return staleAt(s.as_of, FREQ[s.frequence_native]||86400, Date.now());}
+function isWeekendNow(){var w=new Date().getUTCDay();return w===0||w===6;}
+function isClosedBadge(s){
+  if(!(s.frequence_native==="daily"||s.frequence_native==="quotidien")) return false;
+  if(!isWeekendNow()) return false;
+  var d=new Date(String(s.as_of).slice(0,10)+"T00:00:00Z");
+  return d.getUTCDay()===5;
+}
 function tile(id,label,unit){
   var s=CACHE[id];
   if(!s) return "";
   if(s.unite) unit=s.unite;
-  if(typeof unit==="string"&&unit.indexOf(",")>=0) unit=unit.split(",")[0];
   var pts=s.points||[], last=pts.length?pts[pts.length-1][1]:null, prev=pts.length>1?pts[pts.length-2][1]:null;
   var d=(last!=null&&prev!=null)?(last-prev):null;
-  var cls=d==null?"":(d>0?"up":(d<0?"dn":""));
+  var m1=s.meta&&s.meta.variation_1m!=null?s.meta.variation_1m:null;
+  var c1=d==null?"":(d>0?"up":(d<0?"dn":""));
+  var c2=m1==null?"":(m1>0?"up":(m1<0?"dn":""));
   var pct=s.meta&&s.meta.percentile_5y!=null?s.meta.percentile_5y:null;
   var z=s.meta&&s.meta.zscore_1y!=null?s.meta.zscore_1y:"n/d";
-  var v=last==null?"—":(Math.abs(last)>=1000?Math.round(last).toString().replace(/\B(?=(\d{3})+(?!\d))/g,"\u2009"):last.toFixed(2));
+  var v=last==null?"\u2014":(Math.abs(last)>=1000?Math.round(last).toString().replace(/\B(?=(\d{3})+(?!\d))/g,"\u2009"):last.toFixed(2));
+  var st=stale(s);
+  var badge=st?'<span class="stale">STALE</span>':(isClosedBadge(s)?'<span class="closed">CLOSED \u00b7 FRI EOD</span>':'');
   var g=pct==null?"":'<div class="gauge"><i style="left:'+Math.max(0,Math.min(98,pct))+'%"></i></div>';
-  return '<div class="tile" title="'+label+' · unité '+unit+' · fréquence '+s.frequence_native+' · z 1a '+z+' · source '+s.source_nom+'">'
-   +'<div class="tl">'+label+'</div>'
-   +'<div class="tv">'+v+'<small>'+unit+'</small></div>'
-   +'<div class="td"><span class="l">var.</span><span class="'+cls+'">'+(d==null?"—":(d>0?"+":"")+d.toFixed(2))+'</span></div>'
-   +spark(pts)+g
-   +'<div class="tf"><span>as of '+fmtDate(s.as_of)+(stale(s)?' <span class="stale">STALE</span>':'')+'</span><a href="'+s.source_url+'" target="_blank" rel="noopener">source</a></div>'
+  var src=String(s.source_nom||"").toUpperCase().slice(0,20);
+  return '<div class="tile" title="'+label+' \u00b7 '+unit+' \u00b7 '+s.frequence_native+' \u00b7 z 1a '+z+' \u00b7 '+s.source_nom+'">'
+   +'<div class="tl"><span class="nm">'+label+'</span>'+badge+'</div>'
+   +'<div class="tv"><span class="val">'+v+'</span><small>'+unit+'</small>'
+   +'<span class="vars"><b class="'+c1+'">'+(d==null?"\u2014":((d>0?"+":"")+d.toFixed(2)))+' 1D</b>'
+   +'<b class="'+c2+'">'+(m1==null?"\u2014":((m1>0?"+":"")+m1.toFixed(2)))+' 1M</b></span>'
+   +spark(pts)+'</div>'
+   +g
+   +'<div class="tf"><span>as of '+fmtDate(s.as_of)+' \u00b7 '+src+'</span><a href="'+s.source_url+'" target="_blank" rel="noopener">source</a></div>'
    +'</div>';
 }
 function quoteTile(q){if(!q)return "";var c=q.change_pct;var cls=c==null?"":(c>0?"up":(c<0?"dn":""));return '<div class="tile" title="'+q.label+' · snapshot différé · source '+q.source+'"><div class="tl">'+q.label+'</div><div class="tv">'+q.last.toFixed(q.last>100?2:4)+'</div><div class="td"><span class="l">var.</span><span class="'+cls+'">'+(c==null?"—":(c>0?"+":"")+c.toFixed(2)+"%")+'</span></div><div class="tf"><span>as of '+fmtDate(q.as_of)+" · différé</span><a href='"+q.source_url+"' target='_blank' rel='noopener'>source</a></div></div>";}
@@ -241,7 +276,7 @@ function loadSeries(ids){
 }
 function renderAll(){
   fill("g-regime",["nfci"],[],["NFCI"]);
-  fill("g-liq",["fed_assets","tga","rrp"],["Md$","Md$","Md$"],["Bilan Fed","TGA","RRP"]);
+  fill("g-liq",["net_liq","fed_assets","tga","rrp"],["Md$"],["Liquidit\u00e9 nette","Bilan Fed","TGA","ON RRP"]);
   fill("g-taux",["us_3m","us_2y","us_5y","us_10y","us_30y","spread_2s10s","spread_3m10s","real_10y","breakeven_10y"],["%","%","%","%","%","pb","pb","%","%"],["3M","2Y","5Y","10Y","30Y","2s10s","3m10s","Réel 10Y","Breakeven"]);
   fill("g-credit",["hy_spread","ig_spread"],["pb","pb"],["HY","IG"]);
   fill("g-pos",["cot_spx","cot_ust_10y","cot_dxy","cot_eur","cot_gold","cot_wti"],["c","c","c","c","c","c"],["S&P 500","10Y","DXY","EUR","Or","WTI"]);
@@ -357,5 +392,105 @@ refresh(); setInterval(refresh,60000);
   window.__globeFrames=function(){return frames;};
 })();
 </script>
-</body>
-</html>
+
+<script>
+(function(){
+var MACRO=document.getElementById('view-macro'), RES=document.getElementById('view-research');
+var VIEW='macro', FILTER='', FNAME='';
+var CATS=[
+ ['8-9 d\u00e9c 2026','FOMC \u2014 d\u00e9cision de taux','Fed'],
+ ['[\u00c0 V\u00c9RIFIER]','CPI (BLS) \u2014 date de publication','BLS'],
+ ['[\u00c0 V\u00c9RIFIER]','NFP / rapport emploi (BLS)','BLS'],
+ ['[\u00c0 V\u00c9RIFIER]','PCE & d\u00e9penses (BEA)','BEA'],
+ ['4 d\u00e9c 2026','ISM services nov. 2026 : 55,8','ISM'],
+ ['oct. 2026','PCE core 3,3 % ; NFP +165k','BEA/BLS']
+];
+var RESEARCH=[
+ {t:'BIS Quarterly Review',inst:'BIS',tag:'Banques centrales',date:'',url:'https://www.bis.org/publ/qtrpdf/r_qt.htm',abs:'Revue trimestrielle : conditions financi\u00e8res, flux bancaires, expositions de taux et de cr\u00e9dit.'},
+ {t:'Global Financial Stability Report',inst:'FMI',tag:'Stabilit\u00e9 financi\u00e8re',date:'',url:'https://www.imf.org/en/Publications/GFSR',abs:'\u00c9valuation semestrielle des risques du syst\u00e8me financier mondial.'},
+ {t:'Financial Stability Report',inst:'Federal Reserve',tag:'R\u00e9gulation US',date:'',url:'https://www.federalreserve.gov/publications/financial-stability-report.htm',abs:'Vuln\u00e9rabilit\u00e9s des m\u00e9nages, des entreprises et des march\u00e9s am\u00e9ricains.'}
+];
+function panels(){return Array.prototype.slice.call(document.querySelectorAll('#view-macro .panel'));}
+function applyFilter(f,name){
+  if(f && VIEW!=='macro') setView('macro');
+  FILTER=f; FNAME=name||'';
+  var bar=document.getElementById('filterbar');
+  var btns=document.querySelectorAll('.nv[data-filter]');
+  Array.prototype.forEach.call(btns,function(b){b.classList.toggle('active', b.getAttribute('data-filter')===f);});
+  if(!f){ panels().forEach(function(p){p.style.display='';}); bar.classList.remove('on'); document.getElementById('fname').textContent=''; return; }
+  panels().forEach(function(p){
+    var sec=(p.getAttribute('data-sec')||'').split(' ');
+    p.style.display = (f==='pays'||sec.indexOf(f)>=0)?'':'none';
+  });
+  document.getElementById('fname').textContent=name||f;
+  bar.classList.add('on');
+}
+function setView(v){
+  VIEW=v;
+  MACRO.classList.toggle('active', v==='macro');
+  RES.classList.toggle('active', v==='research');
+  Array.prototype.forEach.call(document.querySelectorAll('.nv[data-view]'),function(b){b.classList.toggle('active',b.getAttribute('data-view')===v);});
+  if(v!=='macro'){ document.getElementById('filterbar').classList.remove('on'); panels().forEach(function(p){p.style.display='';}); }
+  else if(FILTER){ applyFilter(FILTER,FNAME); }
+  if(v==='research') renderResearch();
+  try{window.dispatchEvent(new Event('resize'));}catch(e){}
+}
+Array.prototype.forEach.call(document.querySelectorAll('.nv[data-view]'),function(b){
+  b.addEventListener('click',function(){setView(b.getAttribute('data-view'));});
+});
+Array.prototype.forEach.call(document.querySelectorAll('.nv[data-filter]'),function(b){
+  b.addEventListener('click',function(){ applyFilter(b.getAttribute('data-filter'), b.textContent.trim()); });
+});
+document.getElementById('freset').addEventListener('click',function(){applyFilter('','');});
+var gt=document.getElementById('gToggle');
+if(gt) gt.addEventListener('click',function(){
+  var p=document.getElementById('p-globe');
+  p.classList.toggle('collapsed');
+  gt.textContent = p.classList.contains('collapsed')?'Afficher le Globe':'Masquer le Globe';
+});
+var chips=document.getElementById('globeChips');
+['Fed','BCE','BoE','BoJ','PBoC','SNB','BoC','RBA'].forEach(function(b){
+  var x=document.createElement('button');
+  x.textContent=b;
+  x.style.cssText='background:none;border:1px solid #3A3115;color:#8A8A8A;font:inherit;font-size:9px;padding:1px 5px;cursor:pointer;letter-spacing:.06em';
+  x.addEventListener('click',function(){ applyFilter('pays','PAYS \u00b7 '+b); });
+  chips.appendChild(x);
+});
+var tb=document.getElementById('catBody');
+CATS.forEach(function(r){
+  var tr=document.createElement('tr');
+  tr.innerHTML='<td class="d">'+r[0]+'</td><td>'+r[1]+'</td><td class="s">'+r[2]+'</td>';
+  tb.appendChild(tr);
+});
+function renderResearch(){
+  var inst=document.getElementById('rInst'), sel=inst.value;
+  var rows=RESEARCH.filter(function(r){return !sel||r.inst===sel;});
+  var list=document.getElementById('rList');
+  document.getElementById('rCount').textContent=rows.length+' document(s)';
+  list.innerHTML='';
+  if(!rows.length){ list.innerHTML='<div class="empty">Aucun document pour ce filtre.</div>'; }
+  rows.forEach(function(r,i){
+    var d=document.createElement('div');
+    d.className='rcard'+(i===0?' sel':'');
+    d.innerHTML='<h3>'+r.t+'</h3><div class="m"><span>'+r.inst+'</span><span>'+(r.date||'[\u00c0 V\u00c9RIFIER]')+'</span><span class="tag">'+r.tag+'</span></div>';
+    d.addEventListener('click',function(){
+      Array.prototype.forEach.call(list.children,function(c){c.classList.remove('sel');});
+      d.classList.add('sel');
+      showDoc(r);
+    });
+    list.appendChild(d);
+  });
+  if(rows.length) showDoc(rows[0]);
+}
+function showDoc(r){
+  document.getElementById('rDoc').innerHTML='<h1>'+r.t+'</h1><div class="meta2">'+r.inst+' \u00b7 '+(r.date||'date [\u00c0 V\u00c9RIFIER]')+' \u00b7 '+r.tag+'</div><p>'+r.abs+'</p><p style="font-size:11px;color:#8A8A8A">Note : le texte int\u00e9gral n\u2019est pas h\u00e9berg\u00e9 (droits). Lien source ci-dessous. Ingestion automatis\u00e9e \u00e0 brancher en P4.</p><p><a href="'+r.url+'" target="_blank" rel="noopener" style="color:#F5C518;text-decoration:underline">Ouvrir la source officielle</a></p>';
+}
+var inst=document.getElementById('rInst');
+RESEARCH.forEach(function(r){ if([].indexOf.call(inst.options, r.inst)<0){ var o=document.createElement('option'); o.value=r.inst; o.textContent=r.inst; inst.appendChild(o);} });
+inst.addEventListener('change',renderResearch);
+document.getElementById('rMonth').disabled=true;
+renderResearch();
+window.__ui={setView:setView,applyFilter:applyFilter,state:function(){return {view:VIEW,filter:FILTER};},panels:function(){return panels().map(function(p){return {id:p.id,shown:p.style.display!=='none'};});}};
+})();
+</script>
+</body></html>
