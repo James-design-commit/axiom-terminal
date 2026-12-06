@@ -55,7 +55,7 @@ def parse(raw):
     out = []
     for it in root.iter("item"):
         out.append({"t": clean(it.findtext("title") or "", 300), "l": (it.findtext("link") or "").strip(),
-                    "d": iso(it.findtext("pubDate")), "x": clean(it.findtext("description") or "")})
+                    "d": iso(it.findtext("pubDate") or it.findtext("{http://purl.org/dc/elements/1.1/}date")), "x": clean(it.findtext("description") or "")})
     if out:
         return out
     ns = "{http://www.w3.org/2005/Atom}"
