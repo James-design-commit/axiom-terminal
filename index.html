@@ -1173,5 +1173,36 @@ Promise.all(ids.map(function(x){ return fetch("data/"+x[0]+".json",{cache:"no-st
 });
 })();
 </script>
+<script>
+(function(){
+var host=document.getElementById("v-rates"); if(!host) return;
+var p=document.createElement("div"); p.className="panel"; p.style.marginBottom="10px";
+p.innerHTML='<div class="ph"><h2>Courbe US<span>FRED \u00b7 s\u00e9ries officielles</span></h2><div class="meta" id="frMeta">chargement</div></div><div id="frBody" style="padding:6px 10px 10px"></div>';
+host.insertBefore(p, host.firstChild);
+var rows=[["us_3m","3M","%"],["us_2y","2Y","%"],["us_5y","5Y","%"],["us_10y","10Y","%"],["us_30y","30Y","%"],["spread_2s10s","2s10s","pb"],["spread_3m10s","3m10s","pb"],["real_10y","R\u00e9el 10Y","%"],["breakeven_10y","Breakeven","%"]];
+Promise.all(rows.map(function(r){return fetch("data/"+r[0]+".json",{cache:"no-store"}).then(function(x){return x.json()}).catch(function(){return null});}))
+.then(function(res){
+  var body=document.getElementById("frBody"), ok=0, gen="";
+  body.innerHTML="";
+  res.forEach(function(j,i){
+    if(!j||!j.points||!j.points.length) return;
+    ok++;
+    var v=j.points[j.points.length-1][1];
+    var d=j.points.length>1?v-j.points[j.points.length-2][1]:null;
+    var tr=document.createElement("div");
+    tr.style.cssText="display:flex;align-items:baseline;gap:8px;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.06);font:11px/1.2 ui-monospace,monospace";
+    var col=d==null?"#9aa":(d>0?"#25e6a4":"#ff5d6e");
+    tr.innerHTML="<span style='color:#8a8a8a;min-width:86px'>"+rows[i][1]+"</span>"
+      +"<b style='color:#e8e6df;font-size:13px;min-width:70px'>"+v.toFixed(2)+"</b>"
+      +"<span style='color:#8a8a8a'>"+rows[i][2]+"</span>"
+      +"<span style='margin-left:auto;color:"+col+"'>"+(d==null?"":(d>0?"+":"")+d.toFixed(2))+"</span>"
+      +"<span style='color:#6f6f6f;min-width:74px;text-align:right'>"+j.as_of+"</span>";
+    body.appendChild(tr);
+    if(j.generated_at) gen=j.generated_at;
+  });
+  document.getElementById("frMeta").textContent = ok? ("maj "+(gen||"").slice(0,16).replace("T"," ")+"Z") : "FRED indisponible";
+});
+})();
+</script>
 </body>
 </html>
