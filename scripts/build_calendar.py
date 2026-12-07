@@ -55,7 +55,7 @@ def parse_history(html):
             continue
         if not day:
             continue
-        md = re.match(r"(\d+)\s+(NOV|D[ÉE]C)", day)
+        md = re.search(r"(\d+)\s+(NOV|D[ÉE]C)", day)
         if not md:
             continue
         dd = int(md.group(1))
@@ -152,10 +152,12 @@ def main():
             past = json.load(open(PAST, encoding="utf-8")).get("items", [])
         except Exception:
             past = []
-    if not past and os.path.exists(INDEX):
-        past = parse_history(open(INDEX, encoding="utf-8").read())
+    arch = parse_history(open(INDEX, encoding="utf-8").read()) if os.path.exists(INDEX) else []
 
-    idx = {p.get("id"): p for p in past if p.get("id")}
+    idx = {}
+    for p in arch + past:
+        if p.get("id"):
+            idx[p["id"]] = p
     for it in safe:
         dt = pdate(it["date"])
         if dt and dt < now - timedelta(hours=2):
