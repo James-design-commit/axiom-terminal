@@ -1635,7 +1635,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 
 </script>
 <script>
-/* calv3 */
+/* calv4 */
 (function(){
   var IMP={High:3,Medium:2,Low:1};
   var FLAG={USD:"🇺🇸",EUR:"🇪🇺",GBP:"🇬🇧",JPY:"🇯🇵",CHF:"🇨🇭",CAD:"🇨🇦",AUD:"🇦🇺",NZD:"🇳🇿",CNY:"🇨🇳"};
@@ -1723,6 +1723,8 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
     var old=items.filter(function(i){return new Date(i.date).getTime()<day0;}).reverse();
     fill(t,fut,now); fill(p,old.slice(0,700),now);
     applyFilter(); stamp();
+    var cnt=document.getElementById("calcnt");
+    if(cnt){var pub=fut.filter(function(i){return i.actual;}).length;cnt.textContent=fut.length+" événements cette semaine · "+pub+" publiés";}
     var tw=$("#tabWeek"),tp=$("#tabPast");
     if(tw&&fut.length)tw.textContent="Semaine · "+shortDate(new Date(fut[0].date))+" → "+shortDate(new Date(fut[fut.length-1].date))+" · "+((week&&week.source)||"ShowMyTrades");
     if(tp&&old.length)tp.textContent="Mois écoulé · "+shortDate(new Date(old[old.length-1].date))+" → "+shortDate(new Date(old[0].date));
