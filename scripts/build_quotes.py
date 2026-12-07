@@ -2,7 +2,7 @@
 """Quote tape snapshot: Stooq CSV first, Yahoo chart as fallback.
 Writes data/quotes.json with a true timestamp. Never marks delayed data as live.
 """
-import csv, io, json, os, sys, urllib.parse, urllib.request
+import csv, io, json, os, sys, time, urllib.parse, urllib.request
 from datetime import datetime, timezone
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -12,14 +12,22 @@ UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.3
       "Accept": "text/csv,application/json,*/*"}
 
 SYMBOLS = [
+    ("eurusd", "EUR/USD", "eurusd", "EURUSD=X"),
+    ("gbpusd", "GBP/USD", "gbpusd", "GBPUSD=X"),
+    ("usdjpy", "USD/JPY", "usdjpy", "USDJPY=X"),
+    ("usdchf", "USD/CHF", "usdchf", "USDCHF=X"),
+    ("usdcad", "USD/CAD", "usdcad", "USDCAD=X"),
+    ("audusd", "AUD/USD", "audusd", "AUDUSD=X"),
+    ("nzdusd", "NZD/USD", "nzdusd", "NZDUSD=X"),
+    ("dxy", "DXY", "dx.f", "DX-Y.NYB"),
+    ("xau", "Or", "xauusd", "GC=F"),
     ("spx", "SPX", "spx", "^GSPC"),
     ("ndx", "NDX", "ndx", "^NDX"),
+    ("dji", "DJI", "^dji", "^DJI"),
     ("us10y", "US 10Y", "10usy.b", "^TNX"),
-    ("dxy", "DXY", "dx.f", "DX-Y.NYB"),
-    ("eurusd", "EUR/USD", "eurusd", "EURUSD=X"),
-    ("usdjpy", "USD/JPY", "usdjpy", "USDJPY=X"),
     ("wti", "WTI", "cl.f", "CL=F"),
-    ("xau", "Or", "xauusd", "GC=F"),
+    ("btc", "BTC", "btcusd", "BTC-USD"),
+    ("eth", "ETH", "ethusd", "ETH-USD"),
 ]
 
 
@@ -73,6 +81,7 @@ def main():
             except Exception as e:
                 errors.append("%s/%s: %s" % (sid, fn.__name__, str(e)[:80]))
         if not row:
+            time.sleep(0.12)
             continue
         chg = None
         if row["prev"]:
