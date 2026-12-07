@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""One-off idempotent patch: wire the live economic calendar into index.html."""
+"""Idempotent patch: live economic calendar in index.html (calv3)."""
 import os, re, sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 INDEX = os.path.join(ROOT, "index.html")
 
 NEW = r'''<script>
-/* calv2 */
+/* calv3 */
 (function(){
   var IMP={High:3,Medium:2,Low:1};
   var FLAG={USD:"🇺🇸",EUR:"🇪🇺",GBP:"🇬🇧",JPY:"🇯🇵",CHF:"🇨🇭",CAD:"🇨🇦",AUD:"🇦🇺",NZD:"🇳🇿",CNY:"🇨🇳"};
@@ -84,12 +84,14 @@ NEW = r'''<script>
     if(week&&week.degraded)line+=" · source de secours";
     st.textContent=line;
   }
+  function startToday(){var t=Date.now()-5*3600000;return Math.floor(t/86400000)*86400000+5*3600000;}
   function render(){
     var t=$("#calWeek"),p=$("#calPast"); if(!t)return;
     var items=dedupe(allItems()).sort(function(a,b){return new Date(a.date)-new Date(b.date);});
     var now=Date.now();
-    var fut=items.filter(function(i){return new Date(i.date).getTime()>=now-30*60000;});
-    var old=items.filter(function(i){return new Date(i.date).getTime()<now-30*60000;}).reverse();
+    var day0=startToday();
+    var fut=items.filter(function(i){return new Date(i.date).getTime()>=day0;});
+    var old=items.filter(function(i){return new Date(i.date).getTime()<day0;}).reverse();
     fill(t,fut,now); fill(p,old.slice(0,700),now);
     applyFilter(); stamp();
     var tw=$("#tabWeek"),tp=$("#tabPast");
@@ -154,10 +156,12 @@ NEW = r'''<script>
 
 def main():
     html = open(INDEX, encoding="utf-8").read()
-    if "/* calv2 */" in html:
-        print("calendar UI already patched")
+    if "/* calv3 */" in html:
+        print("calendar UI already at calv3")
         return
-    pos = html.find("var IMP={High:3,Medium:2,Low:1};")
+    pos = html.find("/* calv2 */")
+    if pos < 0:
+        pos = html.find("var IMP={High:3,Medium:2,Low:1};")
     if pos < 0:
         raise SystemExit("calendar block not found")
     start = html.rfind("<script>", 0, pos)
@@ -170,7 +174,7 @@ def main():
     html = re.sub(r'(<span class="tab" id="tabPast">)[^<]*(</span>)',
                   r'\1Mois écoulé\2', html, count=1)
     open(INDEX, "w", encoding="utf-8").write(html)
-    print("patched index.html (%d bytes)" % len(html))
+    print("patched index.html to calv3 (%d bytes)" % len(html))
 
 if __name__ == "__main__":
     main()
