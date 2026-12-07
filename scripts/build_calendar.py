@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Economic calendar: live releases from ShowMyTrades + 45-day archive.
 Stdlib only. Writes data/calendar.json (week) and data/calendar_past.json (archive)."""
-import json, os, re, sys, urllib.request
+import hashlib, json, os, re, sys, urllib.request
 from datetime import datetime, timezone, timedelta
 from html import unescape
 
@@ -176,6 +176,8 @@ def main():
         "items": safe,
     }
     past_payload = {"generated_at": payload["generated_at"], "count": len(past), "items": past}
+    state = hashlib.sha1((sig(safe) + "|" + sig(past)).encode("utf-8")).hexdigest()[:16]
+    payload["state"] = state
 
     old = None
     if os.path.exists(OUT):
@@ -183,7 +185,7 @@ def main():
             old = json.load(open(OUT, encoding="utf-8"))
         except Exception:
             old = None
-    if old and sig(old.get("items", [])) == sig(safe) and old.get("source") == source and old.get("degraded") == degraded:
+    if old and old.get("state") == state and old.get("source") == source:
         print("calendar unchanged (%d week, %d past, %d actuals)" % (len(safe), len(past), payload["actuals"]))
         return
     oldpast = None
