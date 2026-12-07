@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
-"""Idempotent patch: live economic calendar in index.html (calv3)."""
+"""Idempotent patch: live economic calendar in index.html (calv4)."""
 import os, re, sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 INDEX = os.path.join(ROOT, "index.html")
-
 NEW = r'''<script>
-/* calv3 */
+/* calv4 */
 (function(){
   var IMP={High:3,Medium:2,Low:1};
   var FLAG={USD:"🇺🇸",EUR:"🇪🇺",GBP:"🇬🇧",JPY:"🇯🇵",CHF:"🇨🇭",CAD:"🇨🇦",AUD:"🇦🇺",NZD:"🇳🇿",CNY:"🇨🇳"};
@@ -94,6 +93,8 @@ NEW = r'''<script>
     var old=items.filter(function(i){return new Date(i.date).getTime()<day0;}).reverse();
     fill(t,fut,now); fill(p,old.slice(0,700),now);
     applyFilter(); stamp();
+    var cnt=document.getElementById("calcnt");
+    if(cnt){var pub=fut.filter(function(i){return i.actual;}).length;cnt.textContent=fut.length+" événements cette semaine · "+pub+" publiés";}
     var tw=$("#tabWeek"),tp=$("#tabPast");
     if(tw&&fut.length)tw.textContent="Semaine · "+shortDate(new Date(fut[0].date))+" → "+shortDate(new Date(fut[fut.length-1].date))+" · "+((week&&week.source)||"ShowMyTrades");
     if(tp&&old.length)tp.textContent="Mois écoulé · "+shortDate(new Date(old[old.length-1].date))+" → "+shortDate(new Date(old[0].date));
@@ -156,12 +157,14 @@ NEW = r'''<script>
 
 def main():
     html = open(INDEX, encoding="utf-8").read()
-    if "/* calv3 */" in html:
-        print("calendar UI already at calv3")
+    if "/* calv4 */" in html:
+        print("calendar UI already at calv4")
         return
-    pos = html.find("/* calv2 */")
-    if pos < 0:
-        pos = html.find("var IMP={High:3,Medium:2,Low:1};")
+    pos = -1
+    for mark in ("/* calv3 */", "/* calv2 */", "var IMP={High:3,Medium:2,Low:1};"):
+        pos = html.find(mark)
+        if pos >= 0:
+            break
     if pos < 0:
         raise SystemExit("calendar block not found")
     start = html.rfind("<script>", 0, pos)
@@ -174,7 +177,7 @@ def main():
     html = re.sub(r'(<span class="tab" id="tabPast">)[^<]*(</span>)',
                   r'\1Mois écoulé\2', html, count=1)
     open(INDEX, "w", encoding="utf-8").write(html)
-    print("patched index.html to calv3 (%d bytes)" % len(html))
+    print("patched index.html to calv4 (%d bytes)" % len(html))
 
 if __name__ == "__main__":
     main()
