@@ -1,1 +1,1 @@
-{"id":"core_nz","nom":"Nouvelle-Zelande","unite":"%","frequence_native":"mensuelle","as_of":null,"source":"FRED","source_url":"","note":"aucune serie mensuelle a jour","points":[],"meta":{"failures":1,"last_error":"HTTP Error 400: Bad Request"}}
+{"id":"core_nz","nom":"Nouvelle-Zelande","unite":"%","frequence_native":"mensuelle","as_of":null,"source":"FRED","source_url":"","note":"aucune serie mensuelle a jour","points":[],"meta":{"failures":2,"last_error":"HTTP Error 400: Bad Request"}}
