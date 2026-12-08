@@ -81,6 +81,28 @@ def outlier(pts):
     return abs(pts[-1][1] - mu) / sd > 5
 
 
+
+# --- v24: unites et chaines de repli ---
+PC1 = {"cpi_us","core_us","cpi_ez","core_ez","cpi_au","core_au","cpi_nz","core_nz",
+       "cpi_ca","core_ca","cpi_gb","core_gb","cpi_jp","core_jp","cpi_ch","core_ch"}
+ALT = {
+ "cpi_au": [("CPALTT01AUM659N", None)],
+ "core_au": [("CPGRLE01AUM659N", None)],
+ "cpi_nz": [("CPALTT01NZM659N", None)],
+ "core_nz": [("CPGRLE01NZM659N", None)],
+ "cpi_ca": [("CPALTT01CAM659N", None)],
+ "core_ca": [("CPGRLE01CAM659N", None)],
+ "cpi_gb": [("CPALTT01GBM659N", None)],
+ "core_gb": [("CPGRLE01GBM659N", None)],
+ "cpi_jp": [("CPALTT01JPM659N", None)],
+ "core_jp": [("CPGRLE01JPM659N", None)],
+ "cpi_ch": [("CPALTT01CHM659N", None)],
+ "core_ch": [("CPGRLE01CHM659N", None)],
+}
+STALE_DAYS = {"daily": 10, "weekly": 21, "monthly": 75, "quarterly": 160, "mensuelle": 75, "trimestrielle": 160}
+stale = []
+
+
 SERIES = [
     # id, label, unit, source, url, native frequency, fred id
     ("us_3m", "US 3M", "%", "FRED / US Treasury", "https://fred.stlouisfed.org/series/DGS3MO", "daily", "DGS3MO"),
@@ -101,21 +123,8 @@ SERIES = [
     ("gdp_inv", "Investissement", "Md$", "BEA via FRED", "https://fred.stlouisfed.org/series/GPDI", "quarterly", "GPDI"),
     ("gdp_gov", "Depenses publiques", "Md$", "BEA via FRED", "https://fred.stlouisfed.org/series/GCE", "quarterly", "GCE"),
     ("gdp_net", "Exportations nettes", "Md$", "BEA via FRED", "https://fred.stlouisfed.org/series/NETEXP", "quarterly", "NETEXP"),    ("cpi_us", "Inflation Etats-Unis", "%", "FRED / BLS", "https://fred.stlouisfed.org/series/CPIAUCSL", "monthly", "CPIAUCSL"),
-    ("cpi_ca", "Inflation Canada", "%", "FRED / OECD", "https://fred.stlouisfed.org/series/CPALTT01CAM659N", "monthly", "CPALTT01CAM659N"),
-    ("cpi_gb", "Inflation Royaume-Uni", "%", "FRED / OECD", "https://fred.stlouisfed.org/series/CPALTT01GBM659N", "monthly", "CPALTT01GBM659N"),
-    ("cpi_jp", "Inflation Japon", "%", "FRED / OECD", "https://fred.stlouisfed.org/series/CPALTT01JPM659N", "monthly", "CPALTT01JPM659N"),
-    ("cpi_ch", "Inflation Suisse", "%", "FRED / OECD", "https://fred.stlouisfed.org/series/CPALTT01CHM659N", "monthly", "CPALTT01CHM659N"),
-    ("cpi_au", "Inflation Australie", "%", "FRED / OECD", "https://fred.stlouisfed.org/series/CPALTT01AUM659N", "monthly", "CPALTT01AUM659N"),
-    ("cpi_nz", "Inflation Nouvelle-Zelande", "%", "FRED / OECD", "https://fred.stlouisfed.org/series/CPALTT01NZM659N", "monthly", "CPALTT01NZM659N"),
-    ("cpi_ez", "Inflation Zone euro", "%", "FRED / OECD", "https://fred.stlouisfed.org/series/CPALTT01EZM659N", "monthly", "CPALTT01EZM659N"),
+    ("cpi_ez", "Inflation Zone euro", "%", "FRED / Eurostat", "https://fred.stlouisfed.org/series/CP0000EZ19M086NEST", "monthly", "CP0000EZ19M086NEST"),
     ("core_us", "Inflation sous-jacente Etats-Unis", "%", "FRED / BLS", "https://fred.stlouisfed.org/series/CPILFESL", "monthly", "CPILFESL"),
-    ("core_ca", "Inflation sous-jacente Canada", "%", "FRED / OECD", "https://fred.stlouisfed.org/series/CPGRLE01CAM659N", "monthly", "CPGRLE01CAM659N"),
-    ("core_gb", "Inflation sous-jacente Royaume-Uni", "%", "FRED / OECD", "https://fred.stlouisfed.org/series/CPGRLE01GBM659N", "monthly", "CPGRLE01GBM659N"),
-    ("core_jp", "Inflation sous-jacente Japon", "%", "FRED / OECD", "https://fred.stlouisfed.org/series/CPGRLE01JPM659N", "monthly", "CPGRLE01JPM659N"),
-    ("core_ch", "Inflation sous-jacente Suisse", "%", "FRED / OECD", "https://fred.stlouisfed.org/series/CPGRLE01CHM659N", "monthly", "CPGRLE01CHM659N"),
-    ("core_au", "Inflation sous-jacente Australie", "%", "FRED / OECD", "https://fred.stlouisfed.org/series/CPGRLE01AUM659N", "monthly", "CPGRLE01AUM659N"),
-    ("core_nz", "Inflation sous-jacente Nouvelle-Zelande", "%", "FRED / OECD", "https://fred.stlouisfed.org/series/CPGRLE01NZM659N", "monthly", "CPGRLE01NZM659N"),
-    ("core_ez", "Inflation sous-jacente Zone euro", "%", "FRED / OECD", "https://fred.stlouisfed.org/series/CPGRLE01EZM659N", "monthly", "CPGRLE01EZM659N"),
 
 ]
 
@@ -204,10 +213,27 @@ def main():
     for sid, label, unit, src, url, freq, fred_id in SERIES:
         prev = load_previous(sid)
         try:
-            pts = fred_series(fred_id, "pc1" if sid in ("cpi_us", "core_us") else None)
-            if outlier(pts):
-                raise RuntimeError("outlier rejected")
+            pts = None
+            last_err = None
+            cands = [(fred_id, "pc1" if sid in PC1 else None)] + ALT.get(sid, [])
+            for cid, cunits in cands:
+                try:
+                    cand = fred_series(cid, cunits)
+                    if outlier(cand):
+                        raise RuntimeError("outlier rejected %s" % cid)
+                    pts = cand
+                    break
+                except Exception as ce:
+                    last_err = ce
+            if pts is None:
+                raise last_err or RuntimeError("no candidate")
             as_of = pts[-1][0]
+            try:
+                _d = (datetime.now(timezone.utc) - datetime.strptime(as_of[:10], "%Y-%m-%d").replace(tzinfo=timezone.utc)).days
+                if _d > STALE_DAYS.get(freq, 400):
+                    stale.append({"id": sid, "as_of": as_of, "jours": _d})
+            except Exception:
+                pass
             payload = write_series(sid, label, unit, src, url, freq, pts, as_of, stats(pts))
             written.append(payload)
             failures[sid] = 0
@@ -323,10 +349,105 @@ def main():
         failures["cot"] = 1
         print("FAIL cot: %s" % e, file=sys.stderr)
 
+
+    # --- v24: policy rate, chomage et PIB reels pour les 8 banques ---
+    try:
+        CC = [("US","USA","DFEDTARU","UNRATE"), ("EU","EMU","ECBDFR","LRHUTTTTEZM156S"),
+              ("GB","GBR","BOERUKM","LRHUTTTTGBM156S"), ("JP","JPN","IRSTCB01JPM156N","LRHUTTTTJPM156S"),
+              ("CH","CHE","IRSTCB01CHM156N","LRHUTTTTCHM156S"), ("CA","CAN","IRSTCB01CAM156N","LRHUTTTTCAM156S"),
+              ("AU","AUS","IRSTCB01AUM156N","LRHUTTTTAUM156S"), ("NZ","NZL","IRSTCB01NZM156N","LRHUTTTTNZM156S")]
+
+        # CPI annuel World Bank (actif, publie 2025) pour les 8 economies
+        wb_cpi = {}
+        try:
+            raw = json.loads(get("https://api.worldbank.org/v2/country/USA;EMU;GBR;JPN;CHE;CAN;AUS;NZL/indicator/FP.CPI.TOTL.ZG?format=json&perPage=1000&date=2018:2026"))
+            for item in (raw[1] or []):
+                iso = item.get("countryiso3code"); val = item.get("value")
+                if not iso or val is None:
+                    continue
+                cc = {"USA":"US","EMU":"EU","GBR":"GB","JPN":"JP","CHE":"CH","CAN":"CA","AUS":"AU","NZL":"NZ"}.get(iso)
+                if not cc:
+                    continue
+                d = str(item["date"]) + "-12-31"
+                wb_cpi.setdefault(cc, []).append([d, float(val)])
+        except Exception as e:
+            print("WB CPI: %s" % e, file=sys.stderr)
+
+        # Chomage annuel World Bank (actif) - remplace les series OCDE interrompues
+        try:
+            rawu = json.loads(get("https://api.worldbank.org/v2/country/USA;EMU;GBR;JPN;CHE;CAN;AUS;NZL/indicator/SL.UEM.TOTL.ZS?format=json&perPage=1000&date=2018:2026"))
+            accu = {}
+            for item in (rawu[1] or []):
+                iso = item.get("countryiso3code"); val = item.get("value")
+                if not iso or val is None:
+                    continue
+                cc = {"USA":"US","EMU":"EU","GBR":"GB","JPN":"JP","CHE":"CH","CAN":"CA","AUS":"AU","NZL":"NZ"}.get(iso)
+                if cc:
+                    accu.setdefault(cc, []).append([str(item["date"]) + "-12-31", float(val)])
+            for cc, pts in accu.items():
+                pts.sort()
+                payload = write_series("unemp_" + cc.lower(), "Chomage " + cc, "%", "World Bank", "https://data.worldbank.org/indicator/SL.UEM.TOTL.ZS", "annual", pts, pts[-1][0], stats(pts))
+                written.append(payload)
+        except Exception as e:
+            print("WB UEM: %s" % e, file=sys.stderr)
+
+        for cc, pts in wb_cpi.items():
+            pts.sort()
+            if cc in ("US", "EU"):
+                continue
+            payload = write_series("cpi_" + cc.lower(), "Inflation " + cc, "%", "World Bank", "https://data.worldbank.org/indicator/FP.CPI.TOTL.ZG", "annual", pts, pts[-1][0], stats(pts))
+            written.append(payload)
+
+        econ = {"generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "countries": {}}
+        for cc, iso, pid, uid in CC:
+            row = {}
+            for key, sid in (("policy", pid), ("unemployment", uid)):
+                try:
+                    p = fred_series(sid)
+                    payload = write_series(key + "_" + cc.lower(), key + " " + cc, "%", "FRED", "https://fred.stlouisfed.org/series/" + sid, "monthly", p, p[-1][0], stats(p))
+                    written.append(payload)
+                    row[key] = {"v": p[-1][1], "as_of": p[-1][0], "src": "FRED " + sid, "url": "https://fred.stlouisfed.org/series/" + sid}
+                except Exception as e:
+                    print("ECON %s %s: %s" % (cc, key, e), file=sys.stderr)
+            cid = {"US":"cpi_us","EU":"cpi_ez","GB":"cpi_gb","JP":"cpi_jp","CH":"cpi_ch","CA":"cpi_ca","AU":"cpi_au","NZ":"cpi_nz"}[cc]
+            kd = {"US":"core_us","EU":"core_ez","GB":"core_gb","JP":"core_jp","CH":"core_ch","CA":"core_ca","AU":"core_au","NZ":"core_nz"}[cc]
+            for key, sid in (("cpi", cid), ("core", kd)):
+                try:
+                    with open(os.path.join(DATA, sid + ".json")) as f:
+                        d = json.load(f)
+                    pt = d["points"][-1]
+                    row[key] = {"v": pt[1], "as_of": d["as_of"], "src": d["source_nom"], "url": d["source_url"]}
+                except Exception:
+                    pass
+            econ["countries"][cc] = row
+        try:
+            wb = json.loads(get("https://api.worldbank.org/v2/country/USA;EMU;GBR;JPN;CHE;CAN;AUS;NZL/indicator/NY.GDP.MKTP.KD.ZG?format=json&perPage=1000&date=2015:2026"))
+            for item in (wb[1] or []):
+                iso = item.get("countryiso3code"); val = item.get("value")
+                if not iso or val is None:
+                    continue
+                cc = {"USA":"US","EMU":"EU","GBR":"GB","JPN":"JP","CHE":"CH","CAN":"CA","AUS":"AU","NZL":"NZ"}.get(iso)
+                if not cc:
+                    continue
+                d = str(item["date"]) + "-12-31"
+                pts = [[d, float(val)]]
+                payload = write_series("gdp_growth_" + cc.lower(), "Croissance PIB " + cc, "%", "World Bank", "https://data.worldbank.org/indicator/NY.GDP.MKTP.KD.ZG", "annual", pts, d, {"indicator": "NY.GDP.MKTP.KD.ZG"})
+                written.append(payload)
+                econ["countries"].setdefault(cc, {})["gdp"] = {"v": float(val), "as_of": d, "src": "World Bank NY.GDP.MKTP.KD.ZG", "url": "https://data.worldbank.org/indicator/NY.GDP.MKTP.KD.ZG"}
+        except Exception as e:
+            print("ECON worldbank: %s" % e, file=sys.stderr)
+        econ["stale"] = stale
+        with open(os.path.join(DATA, "econ.json"), "w") as f:
+            json.dump(econ, f, ensure_ascii=False, separators=(",", ":"))
+    except Exception as e:
+        print("FAIL econ: %s" % e, file=sys.stderr)
+
     manifest = {
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "series": {},
         "failures": failures,
+        "failed": sorted([k for k, v in failures.items() if v > 0]),
+        "stale": stale,
         "fred_key_present": bool(FRED_KEY),
     }
     for p in written:
