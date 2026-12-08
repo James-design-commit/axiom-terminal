@@ -123,7 +123,6 @@ SERIES = [
     ("gdp_inv", "Investissement", "Md$", "BEA via FRED", "https://fred.stlouisfed.org/series/GPDI", "quarterly", "GPDI"),
     ("gdp_gov", "Depenses publiques", "Md$", "BEA via FRED", "https://fred.stlouisfed.org/series/GCE", "quarterly", "GCE"),
     ("gdp_net", "Exportations nettes", "Md$", "BEA via FRED", "https://fred.stlouisfed.org/series/NETEXP", "quarterly", "NETEXP"),    ("cpi_us", "Inflation Etats-Unis", "%", "FRED / BLS", "https://fred.stlouisfed.org/series/CPIAUCSL", "monthly", "CPIAUCSL"),
-    ("cpi_ez", "Inflation Zone euro", "%", "FRED / Eurostat", "https://fred.stlouisfed.org/series/CP0000EZ19M086NEST", "monthly", "CP0000EZ19M086NEST"),
     ("core_us", "Inflation sous-jacente Etats-Unis", "%", "FRED / BLS", "https://fred.stlouisfed.org/series/CPILFESL", "monthly", "CPILFESL"),
 
 ]
@@ -391,13 +390,6 @@ def main():
         except Exception as e:
             print("WB UEM: %s" % e, file=sys.stderr)
 
-        for cc, pts in wb_cpi.items():
-            pts.sort()
-            if cc in ("US", "EU"):
-                continue
-            payload = write_series("cpi_" + cc.lower(), "Inflation " + cc, "%", "World Bank", "https://data.worldbank.org/indicator/FP.CPI.TOTL.ZG", "annual", pts, pts[-1][0], stats(pts))
-            written.append(payload)
-
         econ = {"generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "countries": {}}
         for cc, iso, pid, uid in CC:
             row = {}
@@ -424,6 +416,24 @@ def main():
                 except Exception:
                     pass
             econ["countries"][cc] = row
+
+        # v25: taux directeurs actifs via BIS CBPOL (GB, JP, CH, CA, AU, NZ)
+        try:
+            rawb = get("https://stats.bis.org/api/v1/data/WS_CBPOL/D.US+XM+GB+JP+CH+CA+AU+NZ?format=csv&lastNObservations=2")
+            amap = {"US":"US","XM":"EU","GB":"GB","JP":"JP","CH":"CH","CA":"CA","AU":"AU","NZ":"NZ"}
+            bvals = {}
+            for r in csv.DictReader(io.StringIO(rawb)):
+                a = r.get("REF_AREA")
+                if a in amap and r.get("OBS_VALUE") and r.get("TIME_PERIOD"):
+                    if a not in bvals or r["TIME_PERIOD"] > bvals[a][0]:
+                        bvals[a] = (r["TIME_PERIOD"], float(r["OBS_VALUE"]))
+            for a, (d, v) in bvals.items():
+                cc = amap[a]
+                if a in ("US", "XM"):
+                    continue
+                econ["countries"].setdefault(cc, {})["policy"] = {"v": v, "as_of": d, "src": "BIS CBPOL", "url": "https://data.bis.org/topics/CBPOL"}
+        except Exception as e:
+            print("BIS policy: %s" % e, file=sys.stderr)
         try:
             gacc = {}
             wb = json.loads(get("https://api.worldbank.org/v2/country/USA;EMU;GBR;JPN;CHE;CAN;AUS;NZL/indicator/NY.GDP.MKTP.KD.ZG?format=json&perPage=1000&date=2015:2026"))
