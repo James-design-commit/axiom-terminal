@@ -491,7 +491,7 @@
   'use strict';
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (reduce) return;
-  var SEL = '.kpi, .ovcard, .panel';
+  var SEL = '.kpi, .ovcard, .panel, .gl-k, .cty-kpi';
 
   function tag() {
     var nodes = document.querySelectorAll(SEL);
