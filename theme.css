@@ -1,0 +1,129 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+
+/* ==========================================================================
+   AXIOM — couche de design isolée (v13)
+   Chargée après les styles d'origine : elle surcharge sans rien supprimer.
+   ========================================================================== */
+
+:root{
+  /* fonds */
+  --bg:#040608;
+  --bg2:#06090d;
+  --panel:#0a0d12;
+  --panel-hover:#0f131a;
+  --panel2:#0c1016;
+  --panel3:#0f141b;
+
+  /* bordures */
+  --border:rgba(255,255,255,.07);
+  --border-subtle:rgba(255,255,255,.03);
+  --line:rgba(255,255,255,.07);
+  --line2:rgba(255,255,255,.11);
+
+  /* texte */
+  --txt:#f0f4f8;
+  --txt-muted:#7e8b9b;
+  --txt-dim:#4b5563;
+  --muted:#7e8b9b;
+  --dim:#4b5563;
+
+  /* accents */
+  --grn:#10b981;
+  --grn2:#0ea472;
+  --grn-glow:rgba(16,185,129,.15);
+  --red:#f43f5e;
+  --red-glow:rgba(244,63,94,.15);
+  --amb:#f59e0b;
+  --blu:#38bdf8;
+  --cyn:#38bdf8;
+  --vio:#a78bfa;
+
+  /* typographie */
+  --sans:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,'SF Mono','Cascadia Mono',Consolas,monospace;
+}
+
+/* --------------------------------------------------------------------------
+   1. Base typographique
+   -------------------------------------------------------------------------- */
+html{ -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale; }
+body{
+  font-family:var(--sans);
+  color:var(--txt);
+  background-color:var(--bg);
+  font-feature-settings:"kern" 1,"liga" 1,"calt" 1;
+  letter-spacing:-0.005em;
+}
+h1,h2,h3,h4,.brand b{ letter-spacing:-0.015em; }
+h1 em{ font-style:normal; }
+
+/* Chiffres : monospace tabulaire partout où une valeur se compare */
+table, td, th,
+.kpi .v, .kpi small, .op, .ot span, .meta, .pill b, .chip b,
+.brow b, .bar b, #clock, .v, .num, .val, .big,
+.te-sum, .asof, [data-num]{
+  font-variant-numeric:tabular-nums lining-nums;
+}
+td, th, .kpi .v, .kpi small, .op, .ot span, .meta, .pill b, .chip b, .brow b, .bar b, #clock{
+  font-family:var(--mono);
+  font-feature-settings:"tnum" 1,"lnum" 1,"zero" 0;
+}
+td:first-child, th:first-child{ font-family:var(--sans); }
+.kpi .k, .ph h2, .lab, thead th, .kicker, .meta-label{
+  font-family:var(--sans);
+  letter-spacing:.14em;
+  text-transform:uppercase;
+}
+.kpi .v{ font-weight:600; letter-spacing:-0.02em; }
+thead th{ font-weight:600; color:var(--txt-muted); }
+
+/* --------------------------------------------------------------------------
+   2. Surfaces : cartes, panneaux, tableaux
+   -------------------------------------------------------------------------- */
+.panel, .kpi, .card, .ovcard, .tile, .box, .mini, .stat{
+  background:linear-gradient(180deg,var(--panel-hover) 0%,var(--panel) 62%);
+  border:1px solid var(--border);
+  border-radius:10px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.025);
+}
+.panel{ border-radius:12px; }
+.kpi:hover, .ovcard:hover, .card:hover{
+  border-color:rgba(255,255,255,.12);
+  background:linear-gradient(180deg,#111620 0%,var(--panel) 70%);
+  transition:border-color .18s ease, background-color .18s ease;
+}
+table{ border-color:var(--border); }
+thead th{ background:rgba(255,255,255,.015); border-bottom:1px solid var(--border); }
+tbody tr{ border-bottom:1px solid var(--border-subtle); }
+tbody tr:hover{ background:var(--panel-hover); }
+td{ border-color:var(--border-subtle); }
+
+/* séparateurs et badges */
+hr,.sep{ border-color:var(--border); }
+.badge{ border:1px solid var(--border); }
+.up{ color:var(--grn); }
+.dn{ color:var(--red); }
+.fl{ color:var(--txt-muted); }
+
+/* --------------------------------------------------------------------------
+   3. Détails : scrollbars, sélection, focus
+   -------------------------------------------------------------------------- */
+*{ scrollbar-width:thin; scrollbar-color:rgba(255,255,255,.14) transparent; }
+::-webkit-scrollbar{ width:6px; height:6px; }
+::-webkit-scrollbar-track{ background:transparent; }
+::-webkit-scrollbar-thumb{
+  background:rgba(255,255,255,.14);
+  border-radius:3px;
+}
+::-webkit-scrollbar-thumb:hover{ background:rgba(255,255,255,.24); }
+::selection{ background:rgba(16,185,129,.22); color:#fff; }
+:focus-visible{ outline:1px solid var(--blu); outline-offset:2px; }
+
+/* halos discrets sur les accents */
+.kpi{ position:relative; }
+.kpi::after{
+  content:''; position:absolute; inset:0; border-radius:inherit; pointer-events:none;
+  background:radial-gradient(120% 80% at 100% 0%,color-mix(in srgb,var(--c,#10b981) 16%,transparent),transparent 62%);
+  opacity:.5;
+}
+@media (prefers-reduced-motion:reduce){ *{ transition:none !important; animation:none !important; } }
