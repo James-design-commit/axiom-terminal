@@ -131,9 +131,9 @@ hr,.sep{ border-color:var(--border); }
 /* --------------------------------------------------------------------------
    Globe 3D (v14) — surcouche isolée, le canvas 2D d'origine est masqué en JS
    -------------------------------------------------------------------------- */
-.gl-stage{ position:relative; }
+.gl-hero .gl-stage{ position:relative; width:100%; max-width:420px; margin:0 auto; height:auto; aspect-ratio:1 / 1; }
 canvas.ax-globe{
-  position:absolute; inset:0; width:100%; height:100%;
+  position:absolute; inset:0; width:100%; height:100%; aspect-ratio:1 / 1;
   display:block; border-radius:50%;
   background:radial-gradient(circle at 50% 45%,#071019 0%,#04070b 70%,#030507 100%);
   touch-action:none;
@@ -149,3 +149,9 @@ canvas.ax-globe{
 }
 .ax-tip b{ display:block; font-weight:600; color:#f0f7ff; }
 .ax-tip span{ color:#7e8b9b; font-size:10px; letter-spacing:.04em; text-transform:uppercase; }
+
+/* Cadre carré du globe : le canvas suit la boîte, jamais l'inverse */
+.gl-hero .gl-stage{ display:block; }
+@media (max-width:900px){
+  .gl-hero .gl-stage{ max-width:360px; height:auto; aspect-ratio:1 / 1; }
+}
