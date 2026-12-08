@@ -1360,7 +1360,7 @@ function buildRadar(){
   function add(a,b){var k=a.c+'/'+b.c;if(used[k])return;used[k]=1;pairs.push({a:a,b:b,d:(a.v-b.v)*100});}
   add(rr[0],rr[rr.length-1]); add(rr[0],rr[rr.length-2]); add(rr[1],rr[rr.length-1]);
   var max=Math.max.apply(null,pairs.map(function(p){return Math.abs(p.d);}))||1;
-  var p=el('section','panel axr');
+  var p=el('section','panel axr'); p.id='axCarry';
   var html='<div class="axr-h"><b>RADAR DE CARRY &amp; DIVERGENCES FX</b><span>taux réels · écart de politique</span></div>';
   pairs.slice(0,3).forEach(function(x){
     var key=x.a.c+x.b.c,chg=null;
