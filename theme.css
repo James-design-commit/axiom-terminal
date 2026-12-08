@@ -322,9 +322,11 @@ body::after{
 }
 
 /* 7. Globe : espace cosmique, 600 px, anneau HUD -------------------------- */
+.gl-hero{ overflow:visible !important; }
 .gl-hero .gl-stage{
-  width:min(100%,600px) !important; height:600px !important;
-  max-width:none !important; aspect-ratio:auto !important; margin:0 auto;
+  width:min(100%,600px) !important; height:auto !important;
+  aspect-ratio:1 / 1 !important;
+  max-width:none !important; margin:0 auto;
 }
 .gl-hero .gl-stage::before{
   content:""; position:absolute; inset:-12%; z-index:0; pointer-events:none;
@@ -343,7 +345,7 @@ body::after{
   background-repeat:no-repeat;
 }
 .gl-hero .gl-stage::after{
-  content:""; position:absolute; left:50%; top:50%; width:104%; height:30%;
+  content:""; position:absolute; left:50%; top:50%; width:100%; height:33%;
   transform:translate(-50%,-50%) rotate(-16deg);
   border:1px dashed rgba(56,189,248,.30); border-radius:50%;
   box-shadow:0 0 22px rgba(56,189,248,.18);
@@ -354,6 +356,9 @@ canvas.ax-globe{
   box-shadow:none !important;
   aspect-ratio:auto !important;
   filter:drop-shadow(0 0 46px rgba(56,189,248,.22));
+}
+@media(min-width:1180px){
+  .gl-hero{ grid-template-columns:minmax(0,600px) minmax(0,1fr) !important; align-items:center; }
 }
 @media(max-width:900px){
   .gl-hero .gl-stage{ width:min(100%,390px) !important; height:390px !important; }
