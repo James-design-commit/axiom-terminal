@@ -79,15 +79,26 @@
     }
 
     function build(T) {
-      var W = stage.clientWidth || 300, H = stage.clientHeight || 300;
       var renderer = new T.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-      renderer.setSize(W, H, false);
       if ('outputColorSpace' in renderer) renderer.outputColorSpace = T.SRGBColorSpace;
 
       var scene = new T.Scene();
-      var camera = new T.PerspectiveCamera(38, W / H, 0.1, 100);
+      var camera = new T.PerspectiveCamera(38, 1, 0.1, 100);
       camera.position.set(0, 0, 3.05);
+
+      // Le buffer, le ratio caméra et la boîte CSS doivent toujours décrire
+      // exactement le même rectangle, sinon la sphère est étirée.
+      function fit() {
+        var w = canvas.clientWidth || stage.clientWidth || 300;
+        var h = canvas.clientHeight || stage.clientHeight || 300;
+        if (!w || !h) return;
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setSize(w, h, false);
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+      }
+      fit();
 
       var root = new T.Group();
       scene.add(root);
@@ -107,6 +118,7 @@
           specular: 0x16324f, shininess: 22
         })
       );
+      earth.scale.set(1, 1, 1);
       root.add(earth);
 
       // halo atmosphérique (Fresnel)
@@ -290,12 +302,12 @@
         if (document.hidden) stopLoop(); else if (visible) startLoop();
       });
       if ('ResizeObserver' in window) {
-        new ResizeObserver(function () {
-          var w = stage.clientWidth || 300, h = stage.clientHeight || 300;
-          renderer.setSize(w, h, false);
-          camera.aspect = w / h; camera.updateProjectionMatrix();
-        }).observe(stage);
+        var ro = new ResizeObserver(function () { fit(); });
+        ro.observe(stage); ro.observe(canvas);
       }
+      window.addEventListener('resize', fit);
+      window.addEventListener('orientationchange', function () { setTimeout(fit, 120); });
+      [0, 60, 240, 800].forEach(function (d) { setTimeout(fit, d); });
       startLoop();
     }
   }
