@@ -1222,3 +1222,68 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
 })();
+
+/* ===== AXIOM v24 - donnees locales, zero CORS, zero valeur inventee ===== */
+(function () {
+  if (window.__axV24) return; window.__axV24 = 1;
+  var orig = window.fetch ? window.fetch.bind(window) : null;
+  function jr(o) { return new Response(JSON.stringify(o), { status: 200, headers: { 'Content-Type': 'application/json' } }); }
+  if (orig) {
+    window.fetch = function (input, init) {
+      var u = typeof input === 'string' ? input : (input && input.url) || '';
+      try {
+        if (u.indexOf('api.rss2json.com') > -1) {
+          return orig('data/news.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
+            return jr({ status: 'ok', items: (j.items || []).map(function (i) { return { title: i.title, link: i.link, pubDate: i.pubDate, description: i.description || '' }; }) });
+          });
+        }
+        if (u.indexOf('showmytrades.com/api/public/calendar') > -1) {
+          return orig('data/calendar.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
+            return jr({ events: (j.items || []).map(function (e) { return { id: e.id, title: e.title, currency: e.ccy, time: e.date, impact: (e.impact || 'low').toLowerCase(), forecast: e.forecast, previous: e.previous, actual: e.actual, period: e.period, status: e.status }; }) });
+          });
+        }
+        if (u.indexOf('finance.yahoo.com/v8/finance/chart/') > -1) {
+          var sym = decodeURIComponent(u.split('/chart/')[1].split('?')[0]);
+          var file = 'data/chart/' + sym.replace(/[^A-Za-z0-9]/g, '_') + '.json?t=' + Date.now();
+          return orig(file, { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : { chart: { result: [] } }; }).catch(function () { return { chart: { result: [] } }; });
+        }
+      } catch (e) {}
+      return orig(input, init);
+    };
+  }
+  // Donnees economiques reelles (World Bank / FRED) chargees avant le rendu des vues
+  try {
+    var x = new XMLHttpRequest();
+    x.open('GET', 'data/econ.json?t=' + Date.now(), false);
+    x.send(null);
+    if (x.status === 200) {
+      var E = JSON.parse(x.responseText); window.AXECON = E;
+      function fmt(v, d) { return (v == null) ? null : Number(v).toFixed(d).replace('.', ','); }
+      if (window.CTY && E.countries) {
+        for (var i = 0; i < CTY.length; i++) {
+          var c = CTY[i], e = E.countries[c.cc]; if (!e) continue;
+          c.kpi = c.kpi || {};
+          if (e.cpi) c.kpi.inf = { v: e.cpi.v, d: e.cpi.as_of, src: e.cpi.src };
+          if (e.unemployment) c.kpi.unemp = { v: e.unemployment.v, d: e.unemployment.as_of, src: e.unemployment.src };
+          if (e.gdp) c.kpi.gdp = { v: e.gdp.v, d: e.gdp.as_of, src: e.gdp.src };
+          if (e.policy) c.kpi.policy = { v: e.policy.v, d: e.policy.as_of, src: e.policy.src };
+        }
+      }
+      document.addEventListener('DOMContentLoaded', function () {
+        var names = { 'Fed': 'US', 'BCE': 'EU', 'BoE': 'GB', 'BoJ': 'JP', 'SNB': 'CH', 'BoC': 'CA', 'RBA': 'AU', 'RBNZ': 'NZ' };
+        var cards = document.querySelectorAll('#v-rates .cb');
+        for (var k = 0; k < cards.length; k++) {
+          var card = cards[k], h = card.querySelector('h3'), rt = card.querySelector('.rt');
+          if (!h || !rt) continue;
+          var key = null, txt = h.textContent || '';
+          for (var n in names) if (txt.indexOf(n) > -1) { key = names[n]; break; }
+          var ec = key && E.countries[key];
+          if (!ec || !ec.policy) continue;
+          rt.textContent = String(ec.policy.v).replace('.', ',') + ' %';
+          rt.title = 'Taux directeur officiel - ' + ec.policy.src + ' - ' + ec.policy.as_of;
+          card.setAttribute('data-asof', ec.policy.as_of);
+        }
+      });
+    }
+  } catch (e) {}
+})();
