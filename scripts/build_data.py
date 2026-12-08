@@ -412,7 +412,7 @@ def main():
                     pt = d["points"][-1]
                     if d["as_of"] < "2025-06-01":
                         raise RuntimeError("core trop ancien")
-                    row[key] = {"v": pt[1], "as_of": d["as_of"], "src": d["source_nom"], "url": d["source_url"]}
+                    row[key] = {"v": pt[1], "as_of": d["as_of"], "src": d.get("source_nom") or d.get("source") or "source", "url": d.get("source_url", "")}
                 except Exception:
                     pass
             econ["countries"][cc] = row
