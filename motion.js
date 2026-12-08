@@ -755,11 +755,12 @@
     var defs = [
       ['Tokyo', 0, 540], ['Londres', 480, 1020], ['New York', 870, 1260]
     ];
+    function hm(v) { var h = Math.floor(v / 60), mm = v % 60; return String(h).padStart(2, '0') + ':' + String(mm).padStart(2, '0'); }
     var local = now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
     var utc = String(now.getUTCHours()).padStart(2, '0') + ':' + String(now.getUTCMinutes()).padStart(2, '0');
     body.innerHTML = defs.map(function (d) {
       var o = open(d[1], d[2]);
-      return '<div class="ax-sess"><span class="ax-sess-name">' + d[0] + '</span><span class="ax-sess-h">' + String(Math.floor(d[1] / 60)).padStart(2, '0') + ':00–' + String(Math.floor(d[2] / 60)).padStart(2, '0') + ':00 UTC</span><span class="ax-sess-st ' + (o ? 'ax-open' : 'ax-closed') + '">' + (o ? 'OUVERTE' : 'FERMÉE') + '</span></div>';
+      return '<div class="ax-sess"><span class="ax-sess-name">' + d[0] + '</span><span class="ax-sess-h">' + hm(d[1]) + '–' + hm(d[2]) + ' UTC</span><span class="ax-sess-st ' + (o ? 'ax-open' : 'ax-closed') + '">' + (o ? 'OUVERTE' : 'FERMÉE') + '</span></div>';
     }).join('');
     var c = document.getElementById('axClock');
     if (c) c.textContent = local + ' locale · ' + utc + ' UTC';
@@ -972,6 +973,250 @@
         if (es[0].isIntersecting && !seen) { seen = true; mountGlobe(); }
       }, { rootMargin: '200px' }).observe(stage);
     } else mountGlobe();
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();
+
+/* =====================================================================
+   AXIOM v23 — Yield curve engine · divergence G10 · stress & liquidité
+   Données : uniquement data/*.json + cartes CTY déjà présentes.
+   ===================================================================== */
+(function () {
+  'use strict';
+  if (window.__axRates23) return;
+  window.__axRates23 = 1;
+
+  var S = { q: {}, y: {}, cpi: {} };
+
+  function get(p) {
+    return fetch(p + '?t=' + Date.now(), { cache: 'no-store' }).then(function (r) {
+      if (!r.ok) throw new Error(p);
+      return r.json();
+    }).catch(function () { return null; });
+  }
+  function last(d) { return d && d.points && d.points.length ? d.points[d.points.length - 1] : null; }
+  function at(pts, date) {
+    var b = null;
+    for (var i = 0; i < pts.length; i++) { if (pts[i][0] <= date) b = pts[i]; else break; }
+    return b;
+  }
+  function n(v) { return typeof v === 'number' && isFinite(v); }
+  function f(v, d) { return n(v) ? v.toFixed(d == null ? 2 : d) : '—'; }
+  function signed(v, d) { return n(v) ? (v > 0 ? '+' : '') + v.toFixed(d == null ? 1 : d) : '—'; }
+  function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+
+  function buildHost() {
+    var host = document.getElementById('v-rates');
+    if (!host || host.querySelector('.ax-rates')) return null;
+    var wrap = document.createElement('div');
+    wrap.className = 'ax-rates';
+    wrap.innerHTML =
+      '<section class="panel ax-yc">' +
+        '<div class="ph"><h2>Courbe US · 3M → 30Y<span>actuelle vs J-30</span></h2><div class="sp"></div><div class="meta" id="axYcMeta">FRED · chargement</div></div>' +
+        '<div class="ax-yc-wrap" id="axYcWrap"></div>' +
+        '<div class="ax-spreads" id="axSpreads"></div>' +
+      '</section>' +
+      '<section class="panel ax-g10p">' +
+        '<div class="ph"><h2>Divergence monétaire G10<span>taux réel = directeur − CPI</span></h2><div class="sp"></div><div class="meta">centralbank.watch · 07/12</div></div>' +
+        '<div class="ax-g10-wrap" id="axG10Wrap"><div class="ax-empty">chargement…</div></div>' +
+        '<div class="ax-src">Taux directeur : fiches banques centrales. CPI : série FRED data/cpi_*.json si publiée après 06/2026, sinon indicateur CTY daté.</div>' +
+      '</section>' +
+      '<section class="panel ax-stressp">' +
+        '<div class="ph"><h2>Stress financier & liquidité<span>jauges FRED</span></h2><div class="sp"></div><div class="meta">as_of propre à chaque série</div></div>' +
+        '<div class="ax-stress" id="axStress"><div class="ax-empty">chargement…</div></div>' +
+      '</section>';
+    host.insertBefore(wrap, host.firstChild);
+
+    var panels = host.querySelectorAll('.panel');
+    for (var i = 0; i < panels.length; i++) {
+      var h2 = panels[i].querySelector('h2');
+      if (h2 && /^Courbe US/.test(h2.textContent) && panels[i] !== wrap.firstChild) {
+        panels[i].style.display = 'none';
+        break;
+      }
+    }
+    return wrap;
+  }
+
+  function renderCurve() {
+    var wrap = document.getElementById('axYcWrap');
+    if (!wrap) return;
+    var order = ['us3m', 'us2y', 'us5y', 'us10y', 'us30y'];
+    var labels = ['3M', '2Y', '5Y', '10Y', '30Y'];
+    var cur = [], old = [];
+    order.forEach(function (k) { var p = last(S.y[k]); cur.push(p ? p[1] : null); });
+    var lastDate = (last(S.y.us10y) || [''])[0];
+    if (!lastDate) { wrap.innerHTML = '<div class="ax-empty">[À VÉRIFIER] courbe indisponible</div>'; return; }
+    var target = new Date(Date.parse(lastDate) - 30 * 864e5).toISOString().slice(0, 10);
+    order.forEach(function (k) { var d = S.y[k]; var p = d && d.points ? at(d.points, target) : null; old.push(p ? p[1] : null); });
+    var oldDate = (order.map(function (k) { return at((S.y[k] || {}).points || [], target); }).filter(Boolean)[0] || [''])[0];
+
+    var vals = cur.concat(old).filter(n);
+    var mn = Math.min.apply(null, vals) - 0.08, mx = Math.max.apply(null, vals) + 0.08;
+    var W = 680, H = 300, L = 54, R = 22, T = 26, B = 40;
+    function X(i) { return L + (W - L - R) * i / 4; }
+    function Y(v) { return T + (H - T - B) * (1 - (v - mn) / (mx - mn)); }
+    function line(arr) {
+      return arr.map(function (v, i) { return n(v) ? X(i).toFixed(1) + ',' + Y(v).toFixed(1) : ''; }).filter(Boolean).join(' ');
+    }
+    var grid = '';
+    for (var g = 0; g <= 3; g++) {
+      var v = mn + (mx - mn) * g / 3, y = Y(v);
+      grid += '<line x1="' + L + '" y1="' + y.toFixed(1) + '" x2="' + (W - R) + '" y2="' + y.toFixed(1) + '" stroke="rgba(120,170,220,.12)"/>' +
+              '<text x="' + (L - 8) + '" y="' + (y + 3).toFixed(1) + '" text-anchor="end" fill="#5d7695" font-size="9">' + v.toFixed(2) + '%</text>';
+    }
+    var xlab = labels.map(function (l, i) { return '<text x="' + X(i) + '" y="' + (H - 16) + '" text-anchor="middle" fill="#7f97b8" font-size="10">' + l + '</text>'; }).join('');
+    var dots = cur.map(function (v, i) { return n(v) ? '<circle cx="' + X(i) + '" cy="' + Y(v) + '" r="3.2" fill="#38bdf8"><title>' + labels[i] + ' · ' + v.toFixed(2) + '%</title></circle>' : ''; }).join('');
+    var dots2 = old.map(function (v, i) { return n(v) ? '<circle cx="' + X(i) + '" cy="' + Y(v) + '" r="2.6" fill="#f2b544"><title>' + labels[i] + ' · ' + v.toFixed(2) + '% (J-30)</title></circle>' : ''; }).join('');
+    wrap.innerHTML = '<svg viewBox="0 0 680 300" role="img" aria-label="Courbe des taux US actuelle et à J-30">' +
+      grid +
+      '<polyline points="' + line(old) + '" fill="none" stroke="#f2b544" stroke-width="1.6" stroke-dasharray="5 4" opacity=".9"/>' +
+      '<polyline points="' + line(cur) + '" fill="none" stroke="#38bdf8" stroke-width="2.2"/>' +
+      dots2 + dots + xlab +
+      '<text x="' + L + '" y="14" fill="#38bdf8" font-size="10">● Actuelle ' + esc(lastDate) + '</text>' +
+      '<text x="' + (L + 150) + '" y="14" fill="#f2b544" font-size="10">┄ J-30 ' + esc(oldDate || target) + '</text>' +
+      '</svg>';
+
+    var u10 = S.q.us10y && n(S.q.us10y.last) ? S.q.us10y.last : cur[3];
+    var u2 = S.q.us2y && n(S.q.us2y.last) ? S.q.us2y.last : cur[1];
+    var u3m = cur[0], bund = S.q.bund10y && n(S.q.bund10y.last) ? S.q.bund10y.last : null;
+    var s2 = (n(u10) && n(u2)) ? (u10 - u2) * 100 : null;
+    var s3 = (n(u10) && n(u3m)) ? (u10 - u3m) * 100 : null;
+    var st = (n(u10) && n(bund)) ? (u10 - bund) * 100 : null;
+    var s2old = (n(cur[3]) && n(old[1])) ? (cur[3] - old[1]) * 100 : null;
+    var s2oldm = (n(old[3]) && n(old[1])) ? (old[3] - old[1]) * 100 : null;
+    var delta = (s2 !== null && s2oldm !== null) ? s2 - s2oldm : null;
+
+    document.getElementById('axSpreads').innerHTML =
+      tile('2s10s', s2, delta) + tile('3m10s', s3, null) + tile('US 10Y − Bund', st, null);
+
+    var meta = document.getElementById('axYcMeta');
+    if (meta) meta.textContent = 'FRED · ' + lastDate + ' vs ' + (oldDate || target);
+  }
+
+  function tile(label, v, d) {
+    return '<div class="ax-spt"><span>' + label + '</span><b>' + (v === null ? '—' : signed(v, 1) + ' pb') + '</b>' +
+      (d === null ? '<small>niveau</small>' : '<small class="' + (d >= 0 ? 'up' : 'dn') + '">' + (d >= 0 ? 'pentification ' : 'aplatissement ') + signed(d, 1) + ' pb / 30j</small>') + '</div>';
+  }
+
+  var BANKS = [
+    { cc: 'US', nom: 'Fed', cpi: 'cpi_us' },
+    { cc: 'EU', nom: 'BCE', cpi: 'cpi_ez' },
+    { cc: 'GB', nom: 'BoE', cpi: 'cpi_gb' },
+    { cc: 'JP', nom: 'BoJ', cpi: 'cpi_jp' },
+    { cc: 'CH', nom: 'SNB', cpi: 'cpi_ch' },
+    { cc: 'CA', nom: 'BoC', cpi: 'cpi_ca' },
+    { cc: 'AU', nom: 'RBA', cpi: 'cpi_au' },
+    { cc: 'NZ', nom: 'RBNZ', cpi: 'cpi_nz' }
+  ];
+
+  function cardRates() {
+    var out = {}, host = document.getElementById('v-rates');
+    if (!host) return out;
+    var cards = host.querySelectorAll('.cb');
+    for (var i = 0; i < cards.length; i++) {
+      var nm = (cards[i].querySelector('.bn') || {}).textContent || '';
+      var rt = (cards[i].querySelector('.rt') || {}).textContent || '';
+      var v = parseFloat(rt.replace(',', '.'));
+      for (var j = 0; j < BANKS.length; j++) {
+        if (nm.indexOf(BANKS[j].nom) >= 0 && n(v)) out[BANKS[j].cc] = v;
+      }
+    }
+    return out;
+  }
+
+  function ctyPolicy(cc) {
+    var cty = window.CTY || [];
+    for (var i = 0; i < cty.length; i++) {
+      if (cty[i].cc !== cc) continue;
+      var inds = cty[i].inds || [];
+      for (var j = 0; j < inds.length; j++) {
+        if (/Fed Funds|Bank Rate|Cash Rate|Policy Rate/i.test(inds[j].n)) {
+          var v = parseFloat(String(inds[j].v).replace(',', '.'));
+          if (n(v)) return v;
+        }
+      }
+    }
+    return null;
+  }
+
+  function cpiFor(b) {
+    var d = S.cpi[b.cpi], p = last(d);
+    if (p && p[0] >= '2026-06-01') return { v: p[1], date: p[0], src: 'FRED' };
+    var cty = window.CTY || [];
+    for (var i = 0; i < cty.length; i++) {
+      if (cty[i].cc !== b.cc) continue;
+      var inf = cty[i].kpi && cty[i].kpi.inf;
+      var v = inf ? parseFloat(String(inf.v).replace(',', '.')) : NaN;
+      if (n(v)) return { v: v, date: inf.per || '', src: 'CTY' };
+    }
+    return null;
+  }
+
+  function renderTable() {
+    var wrap = document.getElementById('axG10Wrap');
+    if (!wrap) return;
+    var rates = cardRates();
+    var rows = BANKS.map(function (b) {
+      var nominal = n(rates[b.cc]) ? rates[b.cc] : ctyPolicy(b.cc);
+      var cpi = cpiFor(b);
+      var real = (n(nominal) && cpi && n(cpi.v)) ? nominal - cpi.v : null;
+      var bias = real === null ? null : (real >= 1 ? 'Hawkish' : (real <= -1 ? 'Dovish' : 'Neutral'));
+      return { b: b, nominal: nominal, cpi: cpi, real: real, bias: bias };
+    });
+    var tr = rows.map(function (r) {
+      var cls = r.real === null ? '' : (r.real >= 0 ? 'up' : 'dn');
+      var bl = r.bias || 'n/d';
+      var bcls = bl === 'Hawkish' ? 'ax-hawk' : (bl === 'Dovish' ? 'ax-dove' : 'ax-neu');
+      return '<tr><td><b>' + esc(r.b.nom) + '</b><span class="ax-cc">' + esc(r.b.cc) + '</span></td>' +
+        '<td>' + (n(r.nominal) ? f(r.nominal, 2) + '%' : '<em>[À VÉRIFIER]</em>') + '</td>' +
+        '<td>' + (r.cpi ? f(r.cpi.v, 2) + '%<small>' + esc(r.cpi.date) + ' · ' + esc(r.cpi.src) + '</small>' : '<em>[À VÉRIFIER]</em>') + '</td>' +
+        '<td class="' + cls + '">' + (r.real === null ? '—' : signed(r.real, 2) + '%') + '</td>' +
+        '<td><span class="ax-bias ' + bcls + '">' + bl + '</span></td></tr>';
+    }).join('');
+    wrap.innerHTML = '<table class="ax-g10"><thead><tr><th>Banque</th><th>Taux directeur</th><th>CPI officiel</th><th>Taux réel</th><th>Biais</th></tr></thead><tbody>' + tr + '</tbody></table>';
+    window.AxiomRates = { banks: rows };
+  }
+
+  function stressTile(label, val, unit, date, width, color) {
+    return '<div class="ax-st"><span>' + label + '</span><b>' + val + '<i>' + unit + '</i></b>' +
+      '<div class="ax-stbar"><u style="width:' + Math.max(2, Math.min(100, width)) + '%;background:' + color + '"></u></div>' +
+      '<small>' + date + '</small></div>';
+  }
+
+  function renderStress() {
+    var wrap = document.getElementById('axStress');
+    if (!wrap) return;
+    var r = last(S.y.real10), be = last(S.y.be10), hy = last(S.y.hy), nf = last(S.y.nfci), nl = last(S.y.netliq);
+    var html = '';
+    html += stressTile('TIPS 10Y', r ? f(r[1], 2) : '—', '%', r ? 'FRED · ' + r[0] : '—', r ? r[1] / 3 * 100 : 0, '#38bdf8');
+    html += stressTile('Breakeven 10Y', be ? f(be[1], 2) : '—', '%', be ? 'FRED · ' + be[0] : '—', be ? be[1] / 3 * 100 : 0, '#f2b544');
+    html += stressTile('HY OAS', hy ? f(hy[1], 2) : '—', '%', hy ? 'FRED · ' + hy[0] : '—', hy ? (hy[1] - 2) / 6 * 100 : 0, hy && hy[1] < 4 ? '#25e6a4' : '#ff5d6e');
+    html += stressTile('NFCI Chicago', nf ? f(nf[1], 3) : '—', '', nf ? 'FRED · ' + nf[0] : '—', nf ? (nf[1] + 1) / 2 * 100 : 0, nf && nf[1] < 0 ? '#25e6a4' : '#ff5d6e');
+    html += stressTile('Liquidité nette', nl ? nl[1].toLocaleString('fr-FR', { maximumFractionDigits: 0 }) : '—', ' Md$', nl ? 'FRED · ' + nl[0] : '—', 100, '#4cc9ff');
+    wrap.innerHTML = html;
+  }
+
+  function boot() {
+    var host = buildHost();
+    if (!host) return;
+    Promise.all([
+      get('data/quotes.json'),
+      get('data/us_3m.json'), get('data/us_2y.json'), get('data/us_5y.json'), get('data/us_10y.json'), get('data/us_30y.json'),
+      get('data/real_10y.json'), get('data/breakeven_10y.json'), get('data/hy_spread.json'), get('data/nfci.json'), get('data/net_liq.json'),
+      get('data/cpi_us.json'), get('data/cpi_ez.json'), get('data/cpi_gb.json'), get('data/cpi_jp.json'),
+      get('data/cpi_ch.json'), get('data/cpi_ca.json'), get('data/cpi_au.json'), get('data/cpi_nz.json')
+    ]).then(function (a) {
+      S.q = {}; ((a[0] || {}).quotes || []).forEach(function (q) { S.q[q.id] = q; });
+      S.y = { us3m: a[1], us2y: a[2], us5y: a[3], us10y: a[4], us30y: a[5], real10: a[6], be10: a[7], hy: a[8], nfci: a[9], netliq: a[10] };
+      S.cpi = { cpi_us: a[11], cpi_ez: a[12], cpi_gb: a[13], cpi_jp: a[14], cpi_ch: a[15], cpi_ca: a[16], cpi_au: a[17], cpi_nz: a[18] };
+      renderCurve(); renderTable(); renderStress();
+    }).catch(function () {
+      var w = document.getElementById('axG10Wrap');
+      if (w) w.innerHTML = '<div class="ax-empty">[À VÉRIFIER] séries indisponibles</div>';
+    });
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
