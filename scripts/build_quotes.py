@@ -80,15 +80,40 @@ def yahoo(sym):
             "source": "Yahoo", "source_url": "https://finance.yahoo.com/quote/" + sym}
 
 
+BBK_URL = ("https://api.statistiken.bundesbank.de/rest/data/BBSIS/"
+           "D.I.ZST.ZI.EUR.S1311.B.A604.R10XX.R.A.A._Z._Z.A?format=csv&lang=en")
+
+
+def bundesbank():
+    """Bund 10Y yield, official Deutsche Bundesbank daily series."""
+    txt = get(BBK_URL, timeout=30)
+    vals = []
+    for line in txt.splitlines():
+        parts = line.split(",")
+        if len(parts) < 2 or len(parts[0]) < 8 or parts[0][4] != "-":
+            continue
+        try:
+            vals.append((parts[0], float(parts[1])))
+        except ValueError:
+            continue
+    if not vals:
+        raise RuntimeError("empty bundesbank series")
+    last_d, last = vals[-1]
+    prev = vals[-2][1] if len(vals) > 1 else last
+    return {"last": last, "prev": prev, "ts": last_d + " 00:00",
+            "source": "Bundesbank", "source_url": BBK_URL}
+
+
 def main():
     os.makedirs(DATA, exist_ok=True)
     out = []
     errors = []
     for sid, label, sq, yh in SYMBOLS:
         row = None
-        for fn in (stooq, yahoo):
+        chain = (bundesbank, stooq, yahoo) if sid == "bund10y" else (stooq, yahoo)
+        for fn in chain:
             try:
-                row = fn(sq if fn is stooq else yh)
+                row = fn() if fn is bundesbank else fn(sq if fn is stooq else yh)
                 break
             except Exception as e:
                 errors.append("%s/%s: %s" % (sid, fn.__name__, str(e)[:80]))
