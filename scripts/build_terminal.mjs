@@ -125,6 +125,85 @@ const g = P.generated_at || P.as_of || '';
 const mm = g.slice(5, 7), dd = g.slice(8, 10), hh = g.slice(11, 13), mi = g.slice(14, 16);
 if (dd) out = out.replace(/DONNÉES <b>[^<]*<\/b>/, 'DONNÉES <b>' + dd + '/' + mm + ' · ' + hh + ':' + mi + '</b>');
 
+
+// ---------------------------------------------------------------------------
+// Héro, puces, vue marché, mention de clôture : tout depuis le même JSON
+// ---------------------------------------------------------------------------
+const nameOf = (k) => (k === 'STOXX' ? 'STOXX 600' : k);
+const keys = Object.keys(I);
+const arr = keys.map((k) => ({ k, used: I[k].used, pctl: I[k].pctl, v: null }));
+const hit = arr.filter((x) => x.used >= 100);
+const comp = arr.filter((x) => x.pctl <= 30);
+const high = arr.filter((x) => x.pctl >= 70);
+const byUsed = arr.slice().sort((a, b) => b.used - a.used);
+const lowArr = arr.slice().sort((a, b) => a.used - b.used);
+const byPctl = arr.slice().sort((a, b) => b.pctl - a.pctl);
+const worstPctl = arr.slice().sort((a, b) => a.pctl - b.pctl);
+const pill = (x) => '<span class="pill">' + nameOf(x.k) + ' <b>' + x.v + '</b></span>';
+const pills = (list) => list.map(pill).join('');
+const fmtDot = (v, d) => (v == null ? '—' : (v > 0 ? '+' : '') + Number(v).toFixed(d) + '%');
+
+function setKpi(n, valueHtml, dText, listHtml) {
+  const at = out.indexOf('id="kv' + n + '"');
+  if (at < 0) throw new Error('kv' + n + ' introuvable');
+  const vStart = out.indexOf('>', at) + 1, vEnd = out.indexOf('</div>', vStart);
+  out = out.slice(0, vStart) + valueHtml + out.slice(vEnd);
+  const dOpen = '<div class="d">';
+  const dAt = out.indexOf(dOpen, vStart), dS = dAt + dOpen.length, dE = out.indexOf('</div>', dS);
+  out = out.slice(0, dS) + dText + out.slice(dE);
+  const lOpen = '<div class="list">';
+  const lAt = out.indexOf(lOpen, dE), lS = lAt + lOpen.length, lE = out.indexOf('</div>', lS);
+  out = out.slice(0, lS) + listHtml + out.slice(lE);
+}
+
+const N = keys.length;
+setKpi(1, hit.length + '<small>/' + N + '</small>',
+  'sur ' + N + ' instruments, actifs ayant consommé 100 % de leur ATR 14 sur la dernière séance',
+  pills(byUsed.slice(0, 3).map((x) => ({ k: x.k, v: x.used.toFixed(0) + '%' }))));
+setKpi(2, Math.round(lowArr[0].used) + '<small>%</small>',
+  "d'ATR utilisée par l'actif le plus calme sur " + N + ' instruments — ' + nameOf(lowArr[0].k),
+  pills(lowArr.slice(0, 3).map((x) => ({ k: x.k, v: x.used.toFixed(0) + '%' }))));
+setKpi(3, String(high.length),
+  'sur ' + N + ' instruments, ATR dans le haut de son année (percentile ≥ 70)',
+  pills(byPctl.slice(0, 3).map((x) => ({ k: x.k, v: x.pctl }))));
+setKpi(4, String(comp.length),
+  'sur ' + N + ' instruments, volatilité basse — terrain propice aux expansions de range',
+  pills(worstPctl.slice(0, 3).map((x) => ({ k: x.k, v: x.pctl }))));
+
+// Puces du héro
+out = out.replace(/(<span class="chip">)[^<]*(ATR ATTEINTES<\/span>)/, '$1' + hit.length + '/' + N + ' $2');
+out = out.replace(/(<span class="chip">)[^<]*(EN COMPRESSION<\/span>)/, '$1' + comp.length + ' $2');
+
+// Vue marché : 14 cartes, prix / variation / ATR consommée
+const MAP = { 'EUR/USD': 'EURUSD', 'GBP/USD': 'GBPUSD', 'USD/JPY': 'USDJPY', 'USD/CHF': 'USDCHF',
+  'USD/CAD': 'USDCAD', 'AUD/USD': 'AUDUSD', 'NZD/USD': 'NZDUSD', 'XAU/USD': 'XAUUSD',
+  'SPX': 'SPX', 'NDX': 'NDX', 'DJI': 'DJI', 'BTC/USD': 'BTCUSD', 'ETH/USD': 'ETHUSD', 'DXY': 'DXY' };
+const OVCARD = /<div class="ovcard"><div class="ot"><b>([^<]+)<\/b><span class="[a-z]+">([^<]*)<\/span><\/div>([\s\S]*?)<div class="op">([^<]*)<i>([^<]*)<\/i><\/div><\/div>/g;
+let cards = 0;
+out = out.replace(OVCARD, (all, label, oldChg, svg, oldPrice, oldAtr) => {
+  const m = I[MAP[label]];
+  if (!m) return all;
+  cards++;
+  return '<div class="ovcard"><div class="ot"><b>' + label + '</b><span class="'
+    + (m.chg > 0 ? 'up' : m.chg < 0 ? 'dn' : 'fl') + '">' + fmtDot(m.chg, 2) + '</span></div>'
+    + svg + '<div class="op">' + Number(m.c).toFixed(m.dec) + '<i>' + m.used.toFixed(0) + '% ATR</i></div></div>';
+});
+
+// Mention de clôture (date = as_of du JSON)
+const ao = (P.as_of || '').length >= 10 ? P.as_of : '';
+const asFr = ao ? ao.slice(8, 10) + '/' + ao.slice(5, 7) : '—';
+out = out.replace(/(<div class="meta" id="volAsOf">)[\s\S]*?(<\/div>)/,
+  '$1Direct : majeurs, indices US, crypto · Clôture du ' + asFr + ' : croisés et autres indices$2');
+
+// STOXX : la clé vient de ^STOXX, qui est le STOXX Europe 600
+out = out.replace('<div>SX5E<span class="nm">Euro Stoxx 50</span></div>',
+  '<div>STOXX 600<span class="nm">Europe 600</span></div>');
+out = out.replace('<span class="bl">SX5E</span>', '<span class="bl">STOXX 600</span>');
+if (/Euro Stoxx 50|SX5E/.test(out)) throw new Error('libellé Euro Stoxx 50 encore présent');
+
+console.log('KPI', hit.length + '/' + N, '| comp', comp.length, '| high', high.length,
+            '| marge', Math.round(lowArr[0].used) + '% ' + lowArr[0].k, '| cartes', cards, '| clôture', asFr);
+
 fs.writeFileSync(OUT, out, 'utf8');
 
 const v = verifyCrosses();
