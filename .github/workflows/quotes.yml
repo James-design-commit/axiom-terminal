@@ -16,13 +16,18 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Snapshot
+      - name: Snapshot quotes
         run: python scripts/build_quotes.py
+      - name: Recalcul des 41 instruments
+        run: python scripts/build_baked.py
+      - name: Reconstruction du tableau
+        run: node scripts/build_terminal.mjs
       - name: Commit
         run: |
           git config user.name "axiom-bot"
           git config user.email "bot@users.noreply.github.com"
-          git add data/quotes.json
+          git add data/quotes.json data/chart index.html
           if git diff --cached --quiet; then echo "no change"; exit 0; fi
-          git commit -m "data: quotes snapshot $(date -u +%FT%H:%M)"
+          git commit -m "data: cotations + 41 instruments $(date -u +%FT%H:%M)"
+          git pull --rebase origin main || true
           git push
