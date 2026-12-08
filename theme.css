@@ -127,3 +127,25 @@ hr,.sep{ border-color:var(--border); }
   opacity:.5;
 }
 @media (prefers-reduced-motion:reduce){ *{ transition:none !important; animation:none !important; } }
+
+/* --------------------------------------------------------------------------
+   Globe 3D (v14) — surcouche isolée, le canvas 2D d'origine est masqué en JS
+   -------------------------------------------------------------------------- */
+.gl-stage{ position:relative; }
+canvas.ax-globe{
+  position:absolute; inset:0; width:100%; height:100%;
+  display:block; border-radius:50%;
+  background:radial-gradient(circle at 50% 45%,#071019 0%,#04070b 70%,#030507 100%);
+  touch-action:none;
+  box-shadow:0 0 46px rgba(56,189,248,.10), inset 0 0 60px rgba(4,8,12,.9);
+}
+.ax-tip{
+  position:absolute; z-index:4; pointer-events:none;
+  padding:6px 9px; border-radius:7px;
+  background:rgba(8,13,20,.94); border:1px solid rgba(56,189,248,.35);
+  box-shadow:0 8px 22px rgba(0,0,0,.45);
+  opacity:0; transition:opacity .12s ease; transform:translateZ(0);
+  font-size:11px; line-height:1.25; color:#dbeafe; white-space:nowrap;
+}
+.ax-tip b{ display:block; font-weight:600; color:#f0f7ff; }
+.ax-tip span{ color:#7e8b9b; font-size:10px; letter-spacing:.04em; text-transform:uppercase; }
