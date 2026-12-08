@@ -23,13 +23,16 @@ def get(url, timeout=30):
         return r.read().decode("utf-8", "replace")
 
 
-def fred_series(sid):
+def fred_series(sid, units=None):
     if not FRED_KEY:
         raise RuntimeError("FRED_API_KEY missing")
-    q = urllib.parse.urlencode({
+    params = {
         "series_id": sid, "api_key": FRED_KEY, "file_type": "json",
         "observation_start": "2015-01-01",
-    })
+    }
+    if units:
+        params["units"] = units
+    q = urllib.parse.urlencode(params)
     raw = json.loads(get("https://api.stlouisfed.org/fred/series/observations?" + q))
     pts = []
     for o in raw.get("observations", []):
@@ -97,7 +100,7 @@ SERIES = [
     ("gdp_pce", "Consommation", "Md$", "BEA via FRED", "https://fred.stlouisfed.org/series/PCEC", "quarterly", "PCEC"),
     ("gdp_inv", "Investissement", "Md$", "BEA via FRED", "https://fred.stlouisfed.org/series/GPDI", "quarterly", "GPDI"),
     ("gdp_gov", "Depenses publiques", "Md$", "BEA via FRED", "https://fred.stlouisfed.org/series/GCE", "quarterly", "GCE"),
-    ("gdp_net", "Exportations nettes", "Md$", "BEA via FRED", "https://fred.stlouisfed.org/series/NETEXP", "quarterly", "NETEXP"),    ("cpi_us", "Inflation Etats-Unis", "%", "FRED / OECD", "https://fred.stlouisfed.org/series/CPALTT01USM659N", "monthly", "CPALTT01USM659N"),
+    ("gdp_net", "Exportations nettes", "Md$", "BEA via FRED", "https://fred.stlouisfed.org/series/NETEXP", "quarterly", "NETEXP"),    ("cpi_us", "Inflation Etats-Unis", "%", "FRED / BLS", "https://fred.stlouisfed.org/series/CPIAUCSL", "monthly", "CPIAUCSL"),
     ("cpi_ca", "Inflation Canada", "%", "FRED / OECD", "https://fred.stlouisfed.org/series/CPALTT01CAM659N", "monthly", "CPALTT01CAM659N"),
     ("cpi_gb", "Inflation Royaume-Uni", "%", "FRED / OECD", "https://fred.stlouisfed.org/series/CPALTT01GBM659N", "monthly", "CPALTT01GBM659N"),
     ("cpi_jp", "Inflation Japon", "%", "FRED / OECD", "https://fred.stlouisfed.org/series/CPALTT01JPM659N", "monthly", "CPALTT01JPM659N"),
@@ -105,7 +108,7 @@ SERIES = [
     ("cpi_au", "Inflation Australie", "%", "FRED / OECD", "https://fred.stlouisfed.org/series/CPALTT01AUM659N", "monthly", "CPALTT01AUM659N"),
     ("cpi_nz", "Inflation Nouvelle-Zelande", "%", "FRED / OECD", "https://fred.stlouisfed.org/series/CPALTT01NZM659N", "monthly", "CPALTT01NZM659N"),
     ("cpi_ez", "Inflation Zone euro", "%", "FRED / OECD", "https://fred.stlouisfed.org/series/CPALTT01EZM659N", "monthly", "CPALTT01EZM659N"),
-    ("core_us", "Inflation sous-jacente Etats-Unis", "%", "FRED / OECD", "https://fred.stlouisfed.org/series/CPGRLE01USM659N", "monthly", "CPGRLE01USM659N"),
+    ("core_us", "Inflation sous-jacente Etats-Unis", "%", "FRED / BLS", "https://fred.stlouisfed.org/series/CPILFESL", "monthly", "CPILFESL"),
     ("core_ca", "Inflation sous-jacente Canada", "%", "FRED / OECD", "https://fred.stlouisfed.org/series/CPGRLE01CAM659N", "monthly", "CPGRLE01CAM659N"),
     ("core_gb", "Inflation sous-jacente Royaume-Uni", "%", "FRED / OECD", "https://fred.stlouisfed.org/series/CPGRLE01GBM659N", "monthly", "CPGRLE01GBM659N"),
     ("core_jp", "Inflation sous-jacente Japon", "%", "FRED / OECD", "https://fred.stlouisfed.org/series/CPGRLE01JPM659N", "monthly", "CPGRLE01JPM659N"),
@@ -118,7 +121,7 @@ SERIES = [
 
 COT_MARKETS = [
     ("spx", "S&P 500 CONSOLIDATED"),
-    ("ust_10y", "10-YEAR U.S. TREASURY NOTES - CHICAGO BOARD"),
+    ("ust_10y", "UST 10Y NOTE - CHICAGO BOARD OF TRADE"),
     ("dxy", "INDEX - ICE FUTURES"),
     ("eur", "EURO FX"),
     ("gold", "GOLD - COMMODITY EXCHANGE"),
@@ -201,7 +204,7 @@ def main():
     for sid, label, unit, src, url, freq, fred_id in SERIES:
         prev = load_previous(sid)
         try:
-            pts = fred_series(fred_id)
+            pts = fred_series(fred_id, "pc1" if sid in ("cpi_us", "core_us") else None)
             if outlier(pts):
                 raise RuntimeError("outlier rejected")
             as_of = pts[-1][0]
