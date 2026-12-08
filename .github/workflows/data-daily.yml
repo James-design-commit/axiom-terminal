@@ -27,4 +27,5 @@ jobs:
           git add data
           if git diff --cached --quiet; then echo "no change"; exit 0; fi
           git commit -m "data: daily refresh $(date -u +%Y-%m-%d)"
+          git pull --rebase origin main || true
           git push
