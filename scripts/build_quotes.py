@@ -28,6 +28,10 @@ SYMBOLS = [
     ("wti", "WTI", "cl.f", "CL=F"),
     ("btc", "BTC", "btcusd", "BTC-USD"),
     ("eth", "ETH", "ethusd", "ETH-USD"),
+    ("vix", "VIX", "^vix", "^VIX"),
+    ("copper", "Cuivre", "hg.f", "HG=F"),
+    ("bund10y", "Bund 10Y", "10dey.b", "^GDBR10"),
+    ("us2y", "US 2Y", "2usy.b", "2YY=F"),
 ]
 
 
@@ -89,6 +93,7 @@ def main():
         out.append({"id": sid, "label": label, "last": row["last"],
                     "change_pct": chg, "as_of": row["ts"],
                     "source": row["source"], "source_url": row["source_url"]})
+        time.sleep(0.12)
     if not out:
         print("no quote at all", file=sys.stderr)
         print(json.dumps(errors), file=sys.stderr)
