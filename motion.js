@@ -1286,3 +1286,115 @@
     }
   } catch (e) {}
 })();
+
+
+/* ===== AXIOM v25 — quadrants de volatilité, radar carry, textes dynamiques ===== */
+(function(){
+'use strict';
+if(window.__ax25)return; window.__ax25=1;
+var B=null; try{B=JSON.parse(document.getElementById('axiom-baked').textContent).i;}catch(e){}
+var E=null;
+function loadEcon(cb){ if(window.AXECON){E=window.AXECON;cb();return;} fetch('data/econ.json?t='+Date.now()).then(function(r){return r.json();}).then(function(j){E=j;cb();}).catch(function(){}); }
+function el(t,c,h){var n=document.createElement(t); if(c)n.className=c; if(h!=null)n.innerHTML=h; return n; }
+var MAJ=['EURUSD','GBPUSD','USDJPY','USDCHF','USDCAD','AUDUSD','NZDUSD'];
+var IDX=['SPX','NDX','DJI','RUT','N225','GDAXI','FCHI','FTSE','STOXX'];
+var CRY=['BTCUSD','ETHUSD'], COMM=['XAUUSD'];
+function klass(k){ if(k==='DXY')return 'dxy'; if(CRY.indexOf(k)>=0)return 'crypto'; if(COMM.indexOf(k)>=0)return 'commod'; if(IDX.indexOf(k)>=0)return 'index'; if(MAJ.indexOf(k)>=0)return 'major'; if(/^[A-Z]{6}$/.test(k))return 'cross'; return 'other'; }
+function lab(k){ if(k==='DXY')return 'DXY'; if(/^[A-Z]{6}$/.test(k))return k.slice(0,3)+'/'+k.slice(3); return k; }
+function nf(v,d){ if(v==null||!isFinite(v))return '—'; return Number(v).toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d}); }
+function pc(v){ if(v==null||!isFinite(v))return '—'; return (v>0?'+':'')+Number(v).toFixed(2).replace('.',',')+' %'; }
+function quad(x){ var u=x.used,p=x.pctl; if(u>120)return 'over'; if(p<25||u<50)return 'compression'; if(u>=80&&u<=115)return 'expansion'; return 'range'; }
+var CATS=[['all','Tous'],['major','FX Majors'],['cross','FX Croisés'],['index','Indices'],['commod','Matières'],['crypto','Crypto'],['dxy','Dollar index']];
+var mode='dense', filt='all';
+
+function buildVol(){
+  var vol=document.getElementById('v-vol'); if(!vol||!B||vol.querySelector('.axq-bar'))return;
+  var panel=vol.querySelector('.panel'); if(!panel)return;
+  var bar=el('div','axq-bar','<button class="axq-tab on" data-m="dense">Vue tableur dense</button><button class="axq-tab" data-m="quad">Vue quadrants de régime</button>');
+  panel.insertBefore(bar,panel.firstChild);
+  var fl=el('div','axq-filters'); panel.insertBefore(fl,bar.nextSibling);
+  var wrap=el('div','axq-wrap'); panel.appendChild(wrap);
+  function count(c){ var n=0; Object.keys(B).forEach(function(k){ if(c==='all'||klass(k)===c)n++; }); return n; }
+  CATS.forEach(function(c,i){ var b=el('button','axq-f'+(i===0?' on':''),c[1]+' ('+count(c[0])+')'); b.setAttribute('data-c',c[0]); fl.appendChild(b); });
+  fl.addEventListener('click',function(e){ var b=e.target.closest('.axq-f'); if(!b)return; filt=b.getAttribute('data-c'); [].forEach.call(fl.children,function(x){x.classList.toggle('on',x===b);}); render(); });
+  bar.addEventListener('click',function(e){ var b=e.target.closest('.axq-tab'); if(!b)return; mode=b.getAttribute('data-m'); [].forEach.call(bar.children,function(x){x.classList.toggle('on',x===b);}); vol.classList.toggle('axq-mode',mode==='quad'); if(mode==='quad')render(); });
+
+  function render(){
+    var Q={compression:{t:'COMPRESSION / SQUEEZE',b:'cyan',d:'percentile < 25 ou ATR < 50 %'},expansion:{t:'EXPANSION / BREAKOUT',b:'vert',d:'ATR 80–115 %'},over:{t:'SUR-EXTENSION / CLIMAX',b:'rouge',d:'ATR > 120 %'},range:{t:'RANGE / NEUTRE',b:'ambre',d:'reste de la grille'}};
+    var groups={compression:[],expansion:[],over:[],range:[]};
+    Object.keys(B).forEach(function(k){ if(filt!=='all'&&klass(k)!==filt)return; groups[quad(B[k])].push(k); });
+    wrap.innerHTML='';
+    var grid=el('div','axq-grid');
+    ['compression','expansion','over','range'].forEach(function(q){
+      var box=el('div','axq-box'); box.setAttribute('data-q',q);
+      var h=el('div','axq-h','<b>'+Q[q].t+'</b><span class="axq-b">'+Q[q].b.toUpperCase()+'</span><span>'+groups[q].length+' actifs · '+Q[q].d+'</span>');
+      box.appendChild(h);
+      if(!groups[q].length){ box.appendChild(el('div','axq-empty','Aucun actif dans ce quadrant pour ce filtre.')); }
+      else { var cards=el('div','axq-cards');
+        groups[q].sort(function(a,b){return B[b].used-B[a].used;}).forEach(function(k){
+          var x=B[k], dec=(x.dec!=null?x.dec:(klass(k)==='index'?2:(klass(k)==='crypto'?0:4)));
+          var c=el('div','axq-card');
+          c.innerHTML='<div class="axq-t"><b>'+lab(k)+'</b><span class="'+(x.chg>=0?'up':'dn')+'">'+pc(x.chg)+'</span></div>'+
+            '<div class="axq-p">'+nf(x.c,dec)+'</div>'+
+            '<div class="axq-g"><i style="width:'+Math.min(100,Math.max(2,x.used/1.6))+'%"></i></div>'+
+            '<div class="axq-m"><span>ATR '+Number(x.used).toFixed(0)+' %</span><span>PCTL '+Math.round(x.pctl)+'</span></div>';
+          cards.appendChild(c);
+        });
+        box.appendChild(cards);
+      }
+      grid.appendChild(box);
+    });
+    wrap.appendChild(grid);
+  }
+  render();
+}
+
+function buildRadar(){
+  var mid=document.querySelector('#v-synthese .ax-mid'); if(!mid||!E||!E.countries||document.getElementById('axCarry'))return;
+  var CUR={US:'USD',EU:'EUR',GB:'GBP',JP:'JPY',CH:'CHF',CA:'CAD',AU:'AUD',NZ:'NZD'};
+  var rr=[];
+  Object.keys(E.countries).forEach(function(c){ var o=E.countries[c]||{}; if(CUR[c]&&o.policy&&o.cpi&&isFinite(o.policy.v)&&isFinite(o.cpi.v)){ rr.push({c:CUR[c],v:o.policy.v-o.cpi.v,pol:o.policy.v,cpi:o.cpi.v}); } });
+  if(rr.length<2)return;
+  rr.sort(function(a,b){return b.v-a.v;});
+  var pairs=[],used={};
+  function add(a,b){var k=a.c+'/'+b.c;if(used[k])return;used[k]=1;pairs.push({a:a,b:b,d:(a.v-b.v)*100});}
+  add(rr[0],rr[rr.length-1]); add(rr[0],rr[rr.length-2]); add(rr[1],rr[rr.length-1]);
+  var max=Math.max.apply(null,pairs.map(function(p){return Math.abs(p.d);}))||1;
+  var p=el('section','panel axr');
+  var html='<div class="axr-h"><b>RADAR DE CARRY &amp; DIVERGENCES FX</b><span>taux réels · écart de politique</span></div>';
+  pairs.slice(0,3).forEach(function(x){
+    var key=x.a.c+x.b.c,chg=null;
+    if(B&&B[key])chg=B[key].chg; else if(B&&B[x.b.c+x.a.c])chg=-B[x.b.c+x.a.c].chg;
+    html+='<div class="axr-row"><div class="axr-p">'+x.a.c+'/'+x.b.c+'<small>'+x.a.c+' '+nf(x.a.v,2)+' % · '+x.b.c+' '+nf(x.b.v,2)+' %</small></div>'+
+      '<div class="axr-bar"><i style="width:'+Math.max(6,Math.abs(x.d)/max*100)+'%"></i></div>'+
+      '<div class="axr-d">'+(x.d>=0?'+':'')+Math.round(x.d)+' pb<small style="display:block;color:#8b95a3;font-weight:500">'+(chg==null?'—':pc(chg))+'</small></div></div>';
+  });
+  var dxy=B&&B.DXY?B.DXY.chg:null,basket=[];
+  ['EURUSD','GBPUSD','USDJPY','USDCHF','USDCAD','AUDUSD','NZDUSD'].forEach(function(k){ if(!B||!B[k])return; var s=(k.indexOf('USD')===0)?B[k].chg:-B[k].chg; basket.push(s); });
+  var avg=basket.length?basket.reduce(function(a,b){return a+b;},0)/basket.length:0;
+  var score=(dxy==null)?50:Math.max(0,Math.min(100,50+(dxy-avg)*12));
+  html+='<div class="axr-usd"><span>Force USD</span><div class="bar"><i style="width:'+score+'%"></i></div><b style="font-family:var(--mono);color:#e9eef4">'+Math.round(score)+'/100</b><span>DXY '+pc(dxy)+' vs panier G10 '+pc(avg)+'</span></div>';
+  p.innerHTML=html;
+  var hub=mid.querySelector('.ax-hub'); if(hub&&hub.nextSibling)mid.insertBefore(p,hub.nextSibling); else mid.appendChild(p);
+}
+
+function dynamicText(){
+  setInterval(function(){
+    var r=window.AxiomRegime&&window.AxiomRegime.last, note=document.getElementById('axRegNote');
+    if(r&&note){ var bias=r.reflation?'reflation':(r.stagflation?'stagflation':'neutre'); var lg=r.regime==='RISK-ON'?'RISK-ON':(r.regime==='RISK-OFF'?'RISK-OFF':'NEUTRE');
+      note.innerHTML='<b>Score '+String(r.score).replace('.',',')+'</b> · régime '+lg+' · biais '+bias+' · pente 2s10s '+(r.slope==null?'n/d':(r.slope>0?'+':'')+String(r.slope).replace('.',',')+' pb'); }
+    if(E&&E.countries&&E.countries.US&&E.countries.US.cpi){ var d=E.countries.US.cpi.as_of, v=document.getElementById('v-countries');
+      if(d&&v){ var mo=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'],q=d.split('-'),txt=mo[(+q[1])-1]+' '+q[0];
+        var w=document.createTreeWalker(v,NodeFilter.SHOW_TEXT),n; while(n=w.nextNode()){ if(/^Nov. 2026$/.test(n.nodeValue.trim()))n.nodeValue=n.nodeValue.replace('Nov. 2026',txt); } } }
+  },1200);
+}
+
+function init(){
+  if(!B){ try{B=JSON.parse(document.getElementById('axiom-baked').textContent).i;}catch(e){} }
+  buildVol();
+  if(window.AXECON){E=window.AXECON;buildRadar();} else loadEcon(buildRadar);
+  if(document.querySelector('#v-synthese .ax-mid')&&!document.getElementById('axCarry'))buildRadar();
+}
+dynamicText();
+var n=0,t=setInterval(function(){ init(); if(++n>40||(document.querySelector('#v-vol .axq-bar')&&document.getElementById('axCarry')))clearInterval(t); },800);
+})();
