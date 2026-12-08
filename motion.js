@@ -85,7 +85,7 @@
 
       var scene = new T.Scene();
       var camera = new T.PerspectiveCamera(38, 1, 0.1, 100);
-      camera.position.set(0, 0, 3.05);
+      camera.position.set(0, 0, 3.45);
 
       // Le buffer, le ratio caméra et la boîte CSS doivent toujours décrire
       // exactement le même rectangle, sinon la sphère est étirée.
@@ -245,7 +245,7 @@
       canvas.addEventListener('dblclick', function () { rotX = 0.18; rotY = -0.6; vX = vY = 0; });
       canvas.addEventListener('wheel', function (e) {
         e.preventDefault();
-        camera.position.z = Math.max(2.2, Math.min(4.2, camera.position.z + (e.deltaY > 0 ? 0.12 : -0.12)));
+        camera.position.z = Math.max(2.7, Math.min(4.8, camera.position.z + (e.deltaY > 0 ? 0.12 : -0.12)));
       }, { passive: false });
 
       var ray = new T.Raycaster(), ndc = new T.Vector2(), hoverIdx = -1;
