@@ -315,3 +315,135 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
 })();
+
+
+/* ---------------------------------------------------------------------------
+   v16 — micro-interactions marché (observation passive, aucun écrasement)
+   --------------------------------------------------------------------------- */
+(function () {
+  'use strict';
+  if (window.AxiomMotion) window.AxiomMotion.version = '16';
+
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var last = new WeakMap();
+
+  function num(s) {
+    if (!s) return null;
+    var t = String(s).replace(/[\s\u00a0\u202f]/g, '').replace('%', '').replace(',', '.');
+    var v = parseFloat(t);
+    return isFinite(v) ? v : null;
+  }
+
+  function flash(el, value) {
+    if (!el || value == null) return;
+    var prev = last.get(el);
+    last.set(el, value);
+    if (reduce || prev == null || prev === value) return;
+    var cls = value > prev ? 'ax-up' : 'ax-dn';
+    el.classList.remove('ax-up', 'ax-dn');
+    void el.offsetWidth;
+    el.classList.add(cls);
+    clearTimeout(el.__axT);
+    el.__axT = setTimeout(function () { el.classList.remove(cls); }, 140);
+  }
+
+  function scanTable() {
+    var rows = document.querySelectorAll('#tv tbody tr');
+    for (var i = 0; i < rows.length; i++) {
+      var c = rows[i].children;
+      if (c.length < 3) continue;
+      flash(c[1], num(c[1].textContent));
+      flash(c[2], num(c[2].textContent));
+    }
+  }
+
+  function scanCards() {
+    var cards = document.querySelectorAll('#v-synthese .ovcard');
+    for (var i = 0; i < cards.length; i++) {
+      var op = cards[i].querySelector('.op');
+      if (op && op.firstChild && op.firstChild.nodeType === 3) flash(op, num(op.firstChild.nodeValue));
+      var ch = cards[i].querySelector('.ot span');
+      if (ch) flash(ch, num(ch.textContent));
+    }
+  }
+
+  function animateBars() {
+    if (reduce) return;
+    var bars = document.querySelectorAll('#tv .bar i, #v-synthese .bt i');
+    for (var i = 0; i < bars.length; i++) {
+      var b = bars[i];
+      if (b.dataset.axBar) continue;
+      var w = b.style.width;
+      if (!w || w === '0%') continue;
+      b.dataset.axBar = '1';
+      b.style.width = '0%';
+      (function (node, target) {
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () { node.style.width = target; });
+        });
+      })(b, w);
+    }
+  }
+
+  var queued = false;
+  function schedule() {
+    if (queued) return;
+    queued = true;
+    setTimeout(function () {
+      queued = false;
+      try { scanTable(); scanCards(); animateBars(); } catch (e) {}
+    }, 40);
+  }
+
+  function countUp(el) {
+    if (reduce || !el || el.dataset.axCounted) return;
+    var node = el.firstChild;
+    if (!node || node.nodeType !== 3) return;
+    var target = num(node.nodeValue);
+    if (target == null || target === 0) return;
+    el.dataset.axCounted = '1';
+    var dur = 350, t0 = performance.now();
+    function step(t) {
+      var p = Math.min(1, (t - t0) / dur);
+      var v = Math.round(target * (1 - Math.pow(1 - p, 3)));
+      node.nodeValue = String(v);
+      if (p < 1) requestAnimationFrame(step); else node.nodeValue = String(target);
+    }
+    node.nodeValue = '0';
+    requestAnimationFrame(step);
+  }
+
+  function reveal() {
+    var panels = document.querySelectorAll('.view .panel, #v-countries .gl-wrap');
+    if (!panels.length) return;
+    if (reduce || !('IntersectionObserver' in window)) return;
+    for (var i = 0; i < panels.length; i++) panels[i].classList.add('ax-reveal');
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) { e.target.classList.add('ax-in'); io.unobserve(e.target); }
+      });
+    }, { rootMargin: '0px 0px -30px 0px', threshold: 0.02 });
+    for (var j = 0; j < panels.length; j++) io.observe(panels[j]);
+    setTimeout(function () {
+      document.querySelectorAll('.ax-reveal:not(.ax-in)').forEach(function (p) { p.classList.add('ax-in'); });
+    }, 2200);
+  }
+
+  function init() {
+    try {
+      scanTable(); scanCards(); animateBars();
+      ['kv1', 'kv2', 'kv3', 'kv4'].forEach(function (id) { countUp(document.getElementById(id)); });
+      reveal();
+
+      var tv = document.querySelector('#tv tbody');
+      var grid = document.querySelector('#v-synthese .ovgrid');
+      var mo = new MutationObserver(schedule);
+      if (tv) mo.observe(tv, { childList: true, subtree: true, characterData: true });
+      if (grid) mo.observe(grid, { childList: true, subtree: true, characterData: true });
+      window.AxiomMotion.observers = { table: !!tv, cards: !!grid, mutation: 1 };
+    } catch (e) { /* jamais bloquant */ }
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
