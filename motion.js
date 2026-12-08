@@ -80,7 +80,7 @@
 
     function build(T) {
       var renderer = new T.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 3));
       if ('outputColorSpace' in renderer) renderer.outputColorSpace = T.SRGBColorSpace;
 
       var scene = new T.Scene();
@@ -93,7 +93,7 @@
         var w = canvas.clientWidth || stage.clientWidth || 300;
         var h = canvas.clientHeight || stage.clientHeight || 300;
         if (!w || !h) return;
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 3));
         renderer.setSize(w, h, false);
         camera.aspect = w / h;
         camera.updateProjectionMatrix();
@@ -109,12 +109,12 @@
 
       var tex = new T.TextureLoader().load('assets/globe/earth-night.jpg');
       if ('colorSpace' in tex) tex.colorSpace = T.SRGBColorSpace;
-      tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+      tex.anisotropy = renderer.capabilities.getMaxAnisotropy() || 8;
 
       var earth = new T.Mesh(
-        new T.SphereGeometry(1, 96, 96),
+        new T.SphereGeometry(1, 128, 128),
         new T.MeshPhongMaterial({
-          color: 0x0a121c, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 1.05,
+          color: 0x0a121c, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 1.38,
           specular: 0x16324f, shininess: 22
         })
       );
@@ -123,15 +123,45 @@
 
       // halo atmosphérique (Fresnel)
       var halo = new T.Mesh(
-        new T.SphereGeometry(1.015, 96, 96),
+        new T.SphereGeometry(1.022, 96, 96),
         new T.ShaderMaterial({
           transparent: true, blending: T.AdditiveBlending, side: T.BackSide, depthWrite: false,
-          uniforms: { uColor: { value: new T.Color(0x38bdf8) } },
+          uniforms: { uColor: { value: new T.Color(0x4cc9ff) } },
           vertexShader: 'varying vec3 vN; varying vec3 vP; void main(){ vN=normalize(normalMatrix*normal); vec4 mv=modelViewMatrix*vec4(position,1.0); vP=normalize(-mv.xyz); gl_Position=projectionMatrix*mv; }',
-          fragmentShader: 'uniform vec3 uColor; varying vec3 vN; varying vec3 vP; void main(){ float f=pow(1.0-abs(dot(vN,vP)),3.0); gl_FragColor=vec4(uColor, f*0.85); }'
+          fragmentShader: 'uniform vec3 uColor; varying vec3 vN; varying vec3 vP; void main(){ float f=pow(1.0-abs(dot(vN,vP)),3.0); gl_FragColor=vec4(uColor, f*1.15); }'
         })
       );
       root.add(halo);
+
+      // v17 — champ d'étoiles et anneaux orbitaux HUD (dans la scène, hors rotation)
+      var starGeo = new T.BufferGeometry();
+      var starPos = new Float32Array(1400 * 3);
+      for (var si = 0; si < 1400; si++) {
+        var su = Math.random() * 2 - 1, sth = Math.random() * Math.PI * 2;
+        var sr = 3.0 + Math.random() * 7.5;
+        var sq = Math.sqrt(1 - su * su);
+        starPos[si * 3] = sr * sq * Math.cos(sth);
+        starPos[si * 3 + 1] = sr * su;
+        starPos[si * 3 + 2] = sr * sq * Math.sin(sth);
+      }
+      starGeo.setAttribute('position', new T.BufferAttribute(starPos, 3));
+      var stars = new T.Points(starGeo, new T.PointsMaterial({
+        color: 0xbfe4ff, size: 0.016, transparent: true, opacity: 0.85,
+        depthWrite: false, blending: T.AdditiveBlending, sizeAttenuation: true
+      }));
+      scene.add(stars);
+
+      function hudRing(radius, tilt, opacity) {
+        var ringMesh = new T.Mesh(
+          new T.TorusGeometry(radius, 0.0016, 6, 256),
+          new T.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: opacity, blending: T.AdditiveBlending, depthWrite: false })
+        );
+        ringMesh.rotation.x = Math.PI / 2 - tilt;
+        scene.add(ringMesh);
+        return ringMesh;
+      }
+      var ring1 = hudRing(1.045, 0.10, 0.55);
+      var ring2 = hudRing(1.12, 0.42, 0.16);
 
       function ll(lat, lon, r) {
         var p = (90 - lat) * Math.PI / 180, t = (lon + 180) * Math.PI / 180;
@@ -148,14 +178,14 @@
         var mid = p1.clone().add(p2).normalize().multiplyScalar(1 + 0.28 * p1.distanceTo(p2));
         var curve = new T.QuadraticBezierCurve3(p1, mid, p2);
         var tube = new T.Mesh(
-          new T.TubeGeometry(curve, 64, 0.0022, 6, false),
-          new T.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.42, blending: T.AdditiveBlending, depthWrite: false })
+          new T.TubeGeometry(curve, 64, 0.0028, 6, false),
+          new T.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.62, blending: T.AdditiveBlending, depthWrite: false })
         );
         root.add(tube);
         var dots = [];
         for (var k = 0; k < 3; k++) {
           var dot = new T.Mesh(
-            new T.SphereGeometry(0.0075, 8, 8),
+            new T.SphereGeometry(0.0095, 8, 8),
             new T.MeshBasicMaterial({ color: 0x9fe8ff, transparent: true, opacity: 0.95, blending: T.AdditiveBlending, depthWrite: false })
           );
           root.add(dot);
@@ -273,6 +303,8 @@
         }
         root.rotation.set(rotX, rotY, 0);
         halo.rotation.copy(root.rotation);
+        stars.rotation.y = time * 0.006;
+        ring1.material.opacity = 0.42 + 0.20 * Math.abs(Math.sin(time * 0.7));
         var time = t * 0.001;
         arcs.forEach(function (a) {
           a.dots.forEach(function (d, j) {
@@ -376,6 +408,9 @@
       var w = b.style.width;
       if (!w || w === '0%') continue;
       b.dataset.axBar = '1';
+      var lvl = parseFloat(String(w).replace('%', '')) || 0;
+      b.classList.remove('lvl-1', 'lvl-2', 'lvl-3', 'lvl-4');
+      b.classList.add(lvl >= 95 ? 'lvl-4' : lvl >= 75 ? 'lvl-3' : lvl >= 45 ? 'lvl-2' : 'lvl-1');
       b.style.width = '0%';
       (function (node, target) {
         requestAnimationFrame(function () {
@@ -446,4 +481,48 @@
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
+})();
+
+
+/* ---------------------------------------------------------------------------
+   v17 — projecteur sous le curseur (calque DOM dédié, aucun pseudo-élément)
+   --------------------------------------------------------------------------- */
+(function () {
+  'use strict';
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduce) return;
+  var SEL = '.kpi, .ovcard, .panel';
+
+  function tag() {
+    var nodes = document.querySelectorAll(SEL);
+    for (var i = 0; i < nodes.length; i++) {
+      var el = nodes[i];
+      if (el.querySelector(':scope > .ax-glow')) continue;
+      el.classList.add('ax-spot');
+      var glow = document.createElement('span');
+      glow.className = 'ax-glow';
+      glow.setAttribute('aria-hidden', 'true');
+      el.insertBefore(glow, el.firstChild);
+    }
+  }
+
+  var raf = 0, px = 0, py = 0, target = null;
+  document.addEventListener('pointermove', function (e) {
+    var t = e.target && e.target.closest ? e.target.closest(SEL) : null;
+    if (!t) return;
+    target = t; px = e.clientX; py = e.clientY;
+    if (raf) return;
+    raf = requestAnimationFrame(function () {
+      raf = 0;
+      if (!target) return;
+      var r = target.getBoundingClientRect();
+      target.style.setProperty('--ax-mx', (px - r.left) + 'px');
+      target.style.setProperty('--ax-my', (py - r.top) + 'px');
+    });
+  }, { passive: true });
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tag);
+  else tag();
+  window.AxiomMotion = window.AxiomMotion || {};
+  window.AxiomMotion.spotlight = 1;
 })();
