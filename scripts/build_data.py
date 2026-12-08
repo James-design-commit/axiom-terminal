@@ -434,6 +434,7 @@ def main():
                 econ["countries"].setdefault(cc, {})["policy"] = {"v": v, "as_of": d, "src": "BIS CBPOL", "url": "https://data.bis.org/topics/CBPOL"}
         except Exception as e:
             print("BIS policy: %s" % e, file=sys.stderr)
+
         try:
             gacc = {}
             wb = json.loads(get("https://api.worldbank.org/v2/country/USA;EMU;GBR;JPN;CHE;CAN;AUS;NZL/indicator/NY.GDP.MKTP.KD.ZG?format=json&perPage=1000&date=2015:2026"))
