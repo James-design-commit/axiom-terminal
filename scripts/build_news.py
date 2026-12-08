@@ -12,7 +12,6 @@ FEEDS=[("https://think.ing.com/rss/","ING"),("https://investinglive.com/feed/","
        ("https://www.poundsterlinglive.com/news?format=feed&type=rss","Pound Sterling"),
        ("https://news.google.com/rss/search?q=site%3Amufgresearch.com&hl=en-US&gl=US&ceid=US%3Aen","MUFG"),
        ("https://www.forexlive.com/feed/news","ForexLive"),
-       ("https://www.dailyfx.com/feeds/market-news","DailyFX"),
        ("https://www.financialjuice.com/feed.ashx?xy=rss","FinancialJuice")]
 
 def get(u):
