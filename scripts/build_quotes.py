@@ -104,16 +104,39 @@ def bundesbank():
             "source": "Bundesbank", "source_url": BBK_URL}
 
 
+def fred_file(sid):
+    """Use the daily FRED snapshot already stored in data/<sid>.json."""
+    path = os.path.join(DATA, sid + ".json")
+    with open(path, "r", encoding="utf-8") as f:
+        raw = json.load(f)
+    pts = raw.get("points") or []
+    if not pts:
+        raise RuntimeError("empty fred file")
+    last_d, last = pts[-1]
+    prev = pts[-2][1] if len(pts) > 1 else last
+    return {"last": float(last), "prev": float(prev), "ts": str(last_d) + " 00:00",
+            "source": raw.get("source_nom") or "FRED",
+            "source_url": raw.get("source_url") or "https://fred.stlouisfed.org"}
+
+
+def us2y_fred():
+    return fred_file("us_2y")
+
+
 def main():
     os.makedirs(DATA, exist_ok=True)
     out = []
     errors = []
     for sid, label, sq, yh in SYMBOLS:
         row = None
-        chain = (bundesbank, stooq, yahoo) if sid == "bund10y" else (stooq, yahoo)
+        chain = (stooq, yahoo)
+        if sid == "bund10y":
+            chain = (bundesbank, stooq, yahoo)
+        elif sid == "us2y":
+            chain = (us2y_fred, stooq, yahoo)
         for fn in chain:
             try:
-                row = fn() if fn is bundesbank else fn(sq if fn is stooq else yh)
+                row = fn() if fn in (bundesbank, us2y_fred) else fn(sq if fn is stooq else yh)
                 break
             except Exception as e:
                 errors.append("%s/%s: %s" % (sid, fn.__name__, str(e)[:80]))
