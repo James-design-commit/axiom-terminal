@@ -404,6 +404,8 @@ def main():
             for key, sid in (("policy", pid), ("unemployment", uid)):
                 try:
                     p = fred_series(sid)
+                    if p[-1][0] < "2025-06-01":
+                        raise RuntimeError("serie trop ancienne: " + p[-1][0])
                     payload = write_series(key + "_" + cc.lower(), key + " " + cc, "%", "FRED", "https://fred.stlouisfed.org/series/" + sid, "monthly", p, p[-1][0], stats(p))
                     written.append(payload)
                     row[key] = {"v": p[-1][1], "as_of": p[-1][0], "src": "FRED " + sid, "url": "https://fred.stlouisfed.org/series/" + sid}
@@ -416,11 +418,14 @@ def main():
                     with open(os.path.join(DATA, sid + ".json")) as f:
                         d = json.load(f)
                     pt = d["points"][-1]
+                    if d["as_of"] < "2025-06-01":
+                        raise RuntimeError("core trop ancien")
                     row[key] = {"v": pt[1], "as_of": d["as_of"], "src": d["source_nom"], "url": d["source_url"]}
                 except Exception:
                     pass
             econ["countries"][cc] = row
         try:
+            gacc = {}
             wb = json.loads(get("https://api.worldbank.org/v2/country/USA;EMU;GBR;JPN;CHE;CAN;AUS;NZL/indicator/NY.GDP.MKTP.KD.ZG?format=json&perPage=1000&date=2015:2026"))
             for item in (wb[1] or []):
                 iso = item.get("countryiso3code"); val = item.get("value")
@@ -429,11 +434,12 @@ def main():
                 cc = {"USA":"US","EMU":"EU","GBR":"GB","JPN":"JP","CHE":"CH","CAN":"CA","AUS":"AU","NZL":"NZ"}.get(iso)
                 if not cc:
                     continue
-                d = str(item["date"]) + "-12-31"
-                pts = [[d, float(val)]]
-                payload = write_series("gdp_growth_" + cc.lower(), "Croissance PIB " + cc, "%", "World Bank", "https://data.worldbank.org/indicator/NY.GDP.MKTP.KD.ZG", "annual", pts, d, {"indicator": "NY.GDP.MKTP.KD.ZG"})
+                gacc.setdefault(cc, []).append([str(item["date"]) + "-12-31", float(val)])
+            for cc, pts in gacc.items():
+                pts.sort()
+                payload = write_series("gdp_growth_" + cc.lower(), "Croissance PIB " + cc, "%", "World Bank", "https://data.worldbank.org/indicator/NY.GDP.MKTP.KD.ZG", "annual", pts, pts[-1][0], stats(pts))
                 written.append(payload)
-                econ["countries"].setdefault(cc, {})["gdp"] = {"v": float(val), "as_of": d, "src": "World Bank NY.GDP.MKTP.KD.ZG", "url": "https://data.worldbank.org/indicator/NY.GDP.MKTP.KD.ZG"}
+                econ["countries"].setdefault(cc, {})["gdp"] = {"v": pts[-1][1], "as_of": pts[-1][0], "src": "World Bank NY.GDP.MKTP.KD.ZG", "url": "https://data.worldbank.org/indicator/NY.GDP.MKTP.KD.ZG"}
         except Exception as e:
             print("ECON worldbank: %s" % e, file=sys.stderr)
         econ["stale"] = stale
