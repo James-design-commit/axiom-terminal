@@ -155,3 +155,32 @@ canvas.ax-globe{
 @media (max-width:900px){
   .gl-hero .gl-stage{ max-width:360px; height:auto; aspect-ratio:1 / 1; }
 }
+
+/* --------------------------------------------------------------------------
+   v16 — micro-interactions : flashes de tick, jauges ATR, révélations
+   -------------------------------------------------------------------------- */
+#tv td, .ovcard .op, .ovcard .ot span{
+  transition:background-color .7s ease, color .7s ease;
+}
+#tv td.ax-up, .ovcard .op.ax-up, .ovcard .ot span.ax-up{
+  background-color:rgba(16,185,129,.18); color:#10b981;
+}
+#tv td.ax-dn, .ovcard .op.ax-dn, .ovcard .ot span.ax-dn{
+  background-color:rgba(244,63,94,.18); color:#f43f5e;
+}
+#tv .bar i, #v-synthese .bt i{
+  transition:width .8s cubic-bezier(.16,1,.3,1);
+}
+.ax-reveal{ opacity:0; transform:translateY(6px); }
+.ax-reveal.ax-in{ opacity:1; transform:none; transition:opacity .5s ease, transform .5s cubic-bezier(.16,1,.3,1); }
+
+@media (prefers-reduced-motion: reduce){
+  #tv td, .ovcard .op, .ovcard .ot span, #tv .bar i, #v-synthese .bt i{
+    transition:none !important;
+  }
+  #tv td.ax-up, #tv td.ax-dn, .ovcard .op.ax-up, .ovcard .op.ax-dn,
+  .ovcard .ot span.ax-up, .ovcard .ot span.ax-dn{
+    background-color:transparent !important; color:inherit !important;
+  }
+  .ax-reveal{ opacity:1 !important; transform:none !important; }
+}
