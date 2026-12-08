@@ -30,7 +30,7 @@ SYMBOLS = [
     ("eth", "ETH", "ethusd", "ETH-USD"),
     ("vix", "VIX", "^vix", "^VIX"),
     ("copper", "Cuivre", "hg.f", "HG=F"),
-    ("bund10y", "Bund 10Y", "10dey.b", "^GDBR10"),
+    ("bund10y", "Bund 10Y", "10dey.b", "^TMBMKDE-10Y"),
     ("us2y", "US 2Y", "2usy.b", "2YY=F"),
 ]
 
@@ -62,11 +62,19 @@ def yahoo(sym):
            + "?interval=1d&range=5d")
     raw = json.loads(get(url))
     res = raw["chart"]["result"][0]
-    closes = [c for c in res["indicators"]["quote"][0]["close"] if c is not None]
-    if not closes:
-        raise RuntimeError("empty yahoo series")
-    last = float(closes[-1])
-    prev = float(closes[-2]) if len(closes) > 1 else last
+    q = (res["indicators"].get("quote") or [{}])[0]
+    closes = [c for c in (q.get("close") or []) if c is not None]
+    if closes:
+        last = float(closes[-1])
+        prev = float(closes[-2]) if len(closes) > 1 else last
+    else:
+        meta = res.get("meta") or {}
+        mp = meta.get("regularMarketPrice")
+        if mp is None:
+            raise RuntimeError("empty yahoo series")
+        last = float(mp)
+        pc = meta.get("chartPreviousClose")
+        prev = float(pc) if pc else last
     ts = datetime.fromtimestamp(res["meta"].get("regularMarketTime", 0), timezone.utc)
     return {"last": last, "prev": prev, "ts": ts.isoformat(timespec="minutes"),
             "source": "Yahoo", "source_url": "https://finance.yahoo.com/quote/" + sym}
