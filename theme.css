@@ -442,3 +442,45 @@ canvas.ax-globe{
 /* correctif v21 : tableau ATR scrollable sans troncature */
 #v-vol .pb{overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
 #v-vol table#tv{min-width:1040px}
+
+/* =====================================================================
+   AXIOM v23 — Taux / banques centrales · équilibrage Synthèse
+   ===================================================================== */
+.ax-rates{display:flex;flex-direction:column;gap:12px;margin-bottom:12px}
+.ax-rates .panel{margin:0}
+.ax-yc-wrap{padding:6px 12px 0}
+.ax-yc-wrap svg{width:100%;height:auto;display:block}
+.ax-spreads{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:4px 12px 14px}
+.ax-spt{background:rgba(10,20,32,.55);border:1px solid rgba(120,170,220,.12);border-radius:8px;padding:9px 11px}
+.ax-spt span{display:block;font-size:8.5px;letter-spacing:.11em;text-transform:uppercase;color:#5d7695}
+.ax-spt b{display:block;margin-top:4px;font-family:var(--mono,monospace);font-size:17px;color:#e6f1ff}
+.ax-spt small{display:block;margin-top:3px;font-size:9.5px;color:#7f97b8}
+.ax-g10-wrap{padding:2px 12px 6px;overflow-x:auto;-webkit-overflow-scrolling:touch}
+table.ax-g10{width:100%;border-collapse:collapse;min-width:620px}
+table.ax-g10 th{font-size:8.5px;letter-spacing:.12em;text-transform:uppercase;color:#5d7695;text-align:left;padding:7px 8px;border-bottom:1px solid rgba(120,170,220,.16);font-weight:650}
+table.ax-g10 td{padding:8px;border-bottom:1px solid rgba(120,170,220,.07);font-size:11.5px;font-family:var(--mono,monospace);color:#dbe7f5;white-space:nowrap}
+table.ax-g10 td b{font-family:var(--sans,inherit);font-size:12px;color:#f2f8ff}
+table.ax-g10 td small{display:block;font-size:8.5px;color:#5d7695;margin-top:2px}
+table.ax-g10 td em{font-style:normal;color:#f2b544;font-size:10px}
+.ax-cc{margin-left:6px;font-size:9px;color:#5d7695}
+.ax-bias{font-size:9px;letter-spacing:.08em;text-transform:uppercase;padding:3px 7px;border-radius:4px;font-family:var(--mono,monospace)}
+.ax-hawk{color:#ffb066;background:rgba(255,176,102,.12)}
+.ax-dove{color:#38bdf8;background:rgba(56,189,248,.12)}
+.ax-neu{color:#9db2cd;background:rgba(157,178,205,.10)}
+.ax-src{padding:2px 12px 12px;font-size:9px;line-height:1.5;color:#5d7695}
+.ax-stress{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;padding:8px 12px 14px}
+.ax-st{background:rgba(10,20,32,.55);border:1px solid rgba(120,170,220,.12);border-radius:8px;padding:10px 11px}
+.ax-st span{display:block;font-size:8.5px;letter-spacing:.1em;text-transform:uppercase;color:#5d7695}
+.ax-st b{display:block;margin-top:5px;font-family:var(--mono,monospace);font-size:17px;color:#e6f1ff}
+.ax-st b i{font-style:normal;font-size:10px;color:#7f97b8;margin-left:2px}
+.ax-stbar{height:4px;border-radius:3px;background:#0b1420;margin:7px 0 5px;overflow:hidden}
+.ax-stbar u{display:block;height:100%;border-radius:3px}
+.ax-st small{font-size:8.5px;color:#5d7695}
+.ax-empty{padding:18px;text-align:center;color:#5d7695;font-size:11px}
+@media(max-width:1180px){.ax-stress{grid-template-columns:repeat(2,minmax(0,1fr))}.ax-spreads{grid-template-columns:1fr}}
+/* équilibrage vertical des 3 zones de la Synthèse */
+.ax-syn{align-items:stretch}
+.ax-col{height:100%}
+.ax-hub,.ax-matrix{display:flex;flex-direction:column}
+.ax-hub .ax-globe-stage{margin-top:auto;margin-bottom:auto}
+.ax-matrix #axMxBody{flex:1}
