@@ -184,3 +184,182 @@ canvas.ax-globe{
   }
   .ax-reveal{ opacity:1 !important; transform:none !important; }
 }
+
+
+/* ==========================================================================
+   AXIOM v17 — couche cinématique : aurora, verre, spotlight, néon
+   Surcharge uniquement ; aucune donnée ni script d'origine touché.
+   ========================================================================== */
+
+/* 1. Fond aurora multicouche + grille architecturale ----------------------- */
+html{ background:#04070d !important; }
+body{
+  background:
+    radial-gradient(1100px 720px at 8% -10%, rgba(0,210,255,.22), transparent 62%),
+    radial-gradient(920px 700px at 92% 0%, rgba(79,70,229,.30), transparent 64%),
+    radial-gradient(840px 640px at 78% 60%, rgba(0,255,157,.10), transparent 66%),
+    radial-gradient(780px 580px at 12% 88%, rgba(255,170,0,.12), transparent 68%),
+    linear-gradient(180deg,#05080f 0%,#04060b 58%,#03050a 100%) !important;
+  background-attachment:fixed !important;
+  background-repeat:no-repeat !important;
+  text-rendering:optimizeLegibility;
+}
+body::before{
+  content:""; position:fixed; inset:0; z-index:0; pointer-events:none;
+  background-image:
+    linear-gradient(rgba(150,200,255,.028) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(150,200,255,.028) 1px, transparent 1px);
+  background-size:56px 56px;
+  -webkit-mask-image:radial-gradient(1200px 800px at 50% 4%, #000 0%, rgba(0,0,0,.62) 46%, transparent 80%);
+          mask-image:radial-gradient(1200px 800px at 50% 4%, #000 0%, rgba(0,0,0,.62) 46%, transparent 80%);
+}
+body::after{
+  content:""; position:fixed; inset:0; z-index:0; pointer-events:none;
+  background:radial-gradient(130% 95% at 50% 118%, rgba(0,0,0,.78), transparent 62%);
+}
+.app{ position:relative; z-index:1; }
+
+/* 2. Cartes Bento « glass & spotlight » ----------------------------------- */
+.kpi, .ovcard, .panel{
+  background:linear-gradient(165deg, rgba(20,27,45,.78) 0%, rgba(9,13,22,.88) 100%) !important;
+  -webkit-backdrop-filter:blur(24px) saturate(150%);
+          backdrop-filter:blur(24px) saturate(150%);
+  border:1px solid rgba(255,255,255,.08) !important;
+  border-radius:18px !important;
+  box-shadow:
+    inset 0 1px 0 0 rgba(255,255,255,.22),
+    0 20px 40px -15px rgba(0,0,0,.7) !important;
+}
+.kpi{ position:relative; overflow:hidden; }
+.ovcard{ position:relative; }
+
+/* halo propre à chaque KPI */
+.kpi:has(#kv1){ box-shadow:inset 0 1px 0 0 rgba(255,255,255,.22), 0 0 46px -10px rgba(0,210,255,.55), 0 20px 40px -15px rgba(0,0,0,.7) !important; }
+.kpi:has(#kv2){ box-shadow:inset 0 1px 0 0 rgba(255,255,255,.22), 0 0 46px -10px rgba(0,255,157,.45), 0 20px 40px -15px rgba(0,0,0,.7) !important; }
+.kpi:has(#kv3){ box-shadow:inset 0 1px 0 0 rgba(255,255,255,.22), 0 0 46px -10px rgba(255,170,0,.50), 0 20px 40px -15px rgba(0,0,0,.7) !important; }
+.kpi:has(#kv4){ box-shadow:inset 0 1px 0 0 rgba(255,255,255,.22), 0 0 46px -10px rgba(79,70,229,.60), 0 20px 40px -15px rgba(0,0,0,.7) !important; }
+
+/* projecteur sous le curseur */
+.ax-spot{ position:relative; }
+.ax-glow{
+  position:absolute; inset:0; border-radius:inherit; pointer-events:none; z-index:0;
+  opacity:0; transition:opacity .35s ease;
+  background:radial-gradient(400px circle at var(--ax-mx,50%) var(--ax-my,50%), rgba(56,189,248,.16), transparent 40%);
+}
+.ax-spot:hover > .ax-glow{ opacity:1; }
+.ax-spot > *:not(.ax-glow){ position:relative; z-index:1; }
+
+/* 3. Cockpit : sidebar et barre supérieure en verre ----------------------- */
+.side{
+  background:linear-gradient(180deg, rgba(11,17,29,.88), rgba(5,9,15,.94)) !important;
+  -webkit-backdrop-filter:blur(26px) saturate(140%);
+          backdrop-filter:blur(26px) saturate(140%);
+  border-right:1px solid rgba(255,255,255,.07) !important;
+  box-shadow:inset -1px 0 0 rgba(255,255,255,.04), 18px 0 60px -34px rgba(0,210,255,.45);
+}
+.nav a{ border-radius:10px; transition:background .2s ease, box-shadow .25s ease, color .2s ease; }
+.nav a.on{
+  background:linear-gradient(90deg, rgba(56,189,248,.18), rgba(56,189,248,.01)) !important;
+  box-shadow:0 0 18px rgba(56,189,248,.6), inset 0 0 0 1px rgba(56,189,248,.35) !important;
+  color:#eaf8ff !important;
+}
+.top{
+  background:rgba(7,11,19,.55) !important;
+  -webkit-backdrop-filter:blur(22px) saturate(150%);
+          backdrop-filter:blur(22px) saturate(150%);
+  border-bottom:1px solid rgba(255,255,255,.07) !important;
+  position:sticky; top:0; z-index:30;
+}
+.tab.on{ box-shadow:0 0 18px rgba(56,189,248,.6), inset 0 0 0 1px rgba(56,189,248,.30) !important; }
+
+/* 4. Héro : halo volumétrique --------------------------------------------- */
+.hero{ position:relative; isolation:isolate; }
+.hero::before{
+  content:""; position:absolute; left:-30px; right:-30px; top:-60px; height:360px; z-index:-1;
+  pointer-events:none;
+  background:
+    radial-gradient(55% 90% at 26% 0%, rgba(0,210,255,.22), transparent 70%),
+    radial-gradient(50% 85% at 78% 8%, rgba(79,70,229,.28), transparent 72%);
+  filter:blur(8px);
+}
+
+/* 5. Jauges ATR néon ------------------------------------------------------ */
+#tv .bar, #v-synthese .bt{
+  background:rgba(255,255,255,.07) !important;
+  border-radius:999px !important; overflow:hidden;
+}
+#tv .bar i, #v-synthese .bt i{
+  border-radius:999px !important;
+  background:linear-gradient(90deg,#00d2ff,#00ff9d) !important;
+  box-shadow:0 0 10px rgba(0,210,255,.65), 0 0 22px rgba(0,255,157,.28) !important;
+}
+#tv .bar i.lvl-2, #v-synthese .bt i.lvl-2{
+  background:linear-gradient(90deg,#00ff9d,#ffaa00) !important;
+  box-shadow:0 0 10px rgba(0,255,157,.6), 0 0 22px rgba(255,170,0,.30) !important;
+}
+#tv .bar i.lvl-3, #v-synthese .bt i.lvl-3{
+  background:linear-gradient(90deg,#ffaa00,#ff6b5a) !important;
+  box-shadow:0 0 10px rgba(255,170,0,.65), 0 0 22px rgba(255,107,90,.32) !important;
+}
+#tv .bar i.lvl-4, #v-synthese .bt i.lvl-4{
+  background:linear-gradient(90deg,#ff7a5a,#ff2d55) !important;
+  box-shadow:0 0 10px rgba(255,45,85,.7), 0 0 24px rgba(255,45,85,.35) !important;
+}
+
+/* 6. Tableaux HD ---------------------------------------------------------- */
+#tv thead th{
+  position:sticky; top:0; z-index:4;
+  background:rgba(9,14,24,.84) !important;
+  -webkit-backdrop-filter:blur(18px) saturate(140%);
+          backdrop-filter:blur(18px) saturate(140%);
+  border-bottom:1px solid rgba(56,189,248,.22) !important;
+  color:#cfe6ff !important;
+}
+#tv tbody tr{ transition:background .2s ease, box-shadow .2s ease; }
+#tv tbody tr:hover{
+  background:linear-gradient(90deg, rgba(56,189,248,.12), rgba(56,189,248,0) 58%) !important;
+  box-shadow:inset 2px 0 0 #38bdf8;
+}
+
+/* 7. Globe : espace cosmique, 600 px, anneau HUD -------------------------- */
+.gl-hero .gl-stage{
+  width:min(100%,600px) !important; height:600px !important;
+  max-width:none !important; aspect-ratio:auto !important; margin:0 auto;
+}
+.gl-hero .gl-stage::before{
+  content:""; position:absolute; inset:-12%; z-index:0; pointer-events:none;
+  background-image:
+    radial-gradient(60% 60% at 50% 50%, rgba(79,70,229,.16), transparent 70%),
+    radial-gradient(1.6px 1.6px at 12% 22%, #dff3ff 50%, transparent 51%),
+    radial-gradient(1.2px 1.2px at 78% 14%, #cfe8ff 50%, transparent 51%),
+    radial-gradient(1.4px 1.4px at 32% 8%, #ffffff 50%, transparent 51%),
+    radial-gradient(1.1px 1.1px at 62% 32%, #bcdcff 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 88% 46%, #e8f6ff 50%, transparent 51%),
+    radial-gradient(1.1px 1.1px at 20% 58%, #cfe8ff 50%, transparent 51%),
+    radial-gradient(1.3px 1.3px at 44% 74%, #ffffff 50%, transparent 51%),
+    radial-gradient(1.2px 1.2px at 72% 82%, #dff3ff 50%, transparent 51%),
+    radial-gradient(1.0px 1.0px at 8% 86%, #bcdcff 50%, transparent 51%),
+    radial-gradient(1.4px 1.4px at 92% 70%, #e8f6ff 50%, transparent 51%);
+  background-repeat:no-repeat;
+}
+.gl-hero .gl-stage::after{
+  content:""; position:absolute; left:50%; top:50%; width:104%; height:30%;
+  transform:translate(-50%,-50%) rotate(-16deg);
+  border:1px dashed rgba(56,189,248,.30); border-radius:50%;
+  box-shadow:0 0 22px rgba(56,189,248,.18);
+  pointer-events:none; z-index:2;
+}
+canvas.ax-globe{
+  background:transparent !important;
+  box-shadow:none !important;
+  aspect-ratio:auto !important;
+  filter:drop-shadow(0 0 46px rgba(56,189,248,.22));
+}
+@media(max-width:900px){
+  .gl-hero .gl-stage{ width:min(100%,390px) !important; height:390px !important; }
+}
+
+@media (prefers-reduced-motion: reduce){
+  .ax-glow{ display:none !important; }
+  .nav a, #tv tbody tr{ transition:none !important; }
+}
