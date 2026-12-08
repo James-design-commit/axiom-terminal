@@ -1,6 +1,6 @@
-/* AXIOM — motion v14 : globe 3D WebGL
-   Isolé : ne remplace aucune fonction native. Le globe 2D est masqué,
-   la sélection pays passe par les puces .gl-chip existantes. */
+/* AXIOM â motion v14 : globe 3D WebGL
+   IsolÃ© : ne remplace aucune fonction native. Le globe 2D est masquÃ©,
+   la sÃ©lection pays passe par les puces .gl-chip existantes. */
 (function () {
   'use strict';
   window.AxiomMotion = { version: '14' };
@@ -12,8 +12,8 @@
   };
   var ARCS = [['NY','LON'],['LON','FRA'],['LON','TYO'],['NY','TYO'],['SGP','ZRH'],['LON','SGP'],['TYO','SYD'],['NY','SGP']];
 
-  // Coordonnées géographiques vérifiées : CTY contient des lat/lon inversées
-  // pour le Canada, l'Australie et la Nouvelle-Zélande.
+  // CoordonnÃ©es gÃ©ographiques vÃ©rifiÃ©es : CTY contient des lat/lon inversÃ©es
+  // pour le Canada, l'Australie et la Nouvelle-ZÃ©lande.
   var FIX = {
     US: [39.8, -98.6], EU: [51.0, 10.0], GB: [54.0, -2.0], JP: [35.7, 138.0],
     CA: [56.0, -106.0], AU: [-25.0, 134.0], NZ: [-41.0, 174.0], CH: [46.2, 8.5]
@@ -87,8 +87,8 @@
       var camera = new T.PerspectiveCamera(38, 1, 0.1, 100);
       camera.position.set(0, 0, 3.45);
 
-      // Le buffer, le ratio caméra et la boîte CSS doivent toujours décrire
-      // exactement le même rectangle, sinon la sphère est étirée.
+      // Le buffer, le ratio camÃ©ra et la boÃ®te CSS doivent toujours dÃ©crire
+      // exactement le mÃªme rectangle, sinon la sphÃ¨re est Ã©tirÃ©e.
       function fit() {
         var w = canvas.clientWidth || stage.clientWidth || 300;
         var h = canvas.clientHeight || stage.clientHeight || 300;
@@ -121,7 +121,7 @@
       earth.scale.set(1, 1, 1);
       root.add(earth);
 
-      // halo atmosphérique (Fresnel)
+      // halo atmosphÃ©rique (Fresnel)
       var halo = new T.Mesh(
         new T.SphereGeometry(1.022, 96, 96),
         new T.ShaderMaterial({
@@ -133,7 +133,7 @@
       );
       root.add(halo);
 
-      // v17 — champ d'étoiles et anneaux orbitaux HUD (dans la scène, hors rotation)
+      // v17 â champ d'Ã©toiles et anneaux orbitaux HUD (dans la scÃ¨ne, hors rotation)
       var starGeo = new T.BufferGeometry();
       var starPos = new Float32Array(1400 * 3);
       for (var si = 0; si < 1400; si++) {
@@ -169,7 +169,7 @@
         return new T.Vector3(-r * Math.sin(p) * Math.cos(t), r * Math.cos(p), r * Math.sin(p) * Math.sin(t));
       }
 
-      // arcs néon + particules
+      // arcs nÃ©on + particules
       var arcs = [];
       ARCS.forEach(function (pair, ai) {
         var a = CITIES[pair[0]], b = CITIES[pair[1]];
@@ -290,7 +290,7 @@
         });
       }
 
-      // boucle, pause hors viewport / onglet masqué
+      // boucle, pause hors viewport / onglet masquÃ©
       var visible = true, raf = 0, running = false;
       function loop(t) {
         raf = requestAnimationFrame(loop);
@@ -350,7 +350,7 @@
 
 
 /* ---------------------------------------------------------------------------
-   v16 — micro-interactions marché (observation passive, aucun écrasement)
+   v16 â micro-interactions marchÃ© (observation passive, aucun Ã©crasement)
    --------------------------------------------------------------------------- */
 (function () {
   'use strict';
@@ -485,7 +485,7 @@
 
 
 /* ---------------------------------------------------------------------------
-   v17 — projecteur sous le curseur (calque DOM dédié, aucun pseudo-élément)
+   v17 â projecteur sous le curseur (calque DOM dÃ©diÃ©, aucun pseudo-Ã©lÃ©ment)
    --------------------------------------------------------------------------- */
 (function () {
   'use strict';
@@ -525,4 +525,455 @@
   else tag();
   window.AxiomMotion = window.AxiomMotion || {};
   window.AxiomMotion.spotlight = 1;
+})();
+
+/* =====================================================================
+   AXIOM v22 — Moteur de régime macro + hub Synthèse 3 zones
+   Ajout isolé : ne remplace aucune fonction existante.
+   ===================================================================== */
+(function () {
+  'use strict';
+  if (window.__axRegime22) return;
+  window.__axRegime22 = 1;
+
+  var CITIES = {
+    NY: { lat: 40.71, lon: -74.01, nom: 'New York' },
+    LON: { lat: 51.51, lon: -0.13, nom: 'Londres' },
+    FRA: { lat: 50.11, lon: 8.68, nom: 'Francfort' },
+    TYO: { lat: 35.68, lon: 139.69, nom: 'Tokyo' },
+    SGP: { lat: 1.35, lon: 103.82, nom: 'Singapour' },
+    ZRH: { lat: 47.37, lon: 8.54, nom: 'Zurich' },
+    SYD: { lat: -33.87, lon: 151.21, nom: 'Sydney' },
+    HKG: { lat: 22.32, lon: 114.17, nom: 'Hong Kong' }
+  };
+
+  var state = { quotes: {}, u2: null, u10: null, hy: null, reg: null, ready: false };
+
+  function clamp(x, a, b) { return Math.max(a, Math.min(b, x)); }
+  function lin(v, lo, hi) { return clamp((v - lo) / (hi - lo) * 100, 0, 100); }
+  function round(x, d) { var p = Math.pow(10, d || 1); return Math.round(x * p) / p; }
+  function num(x) { return typeof x === 'number' && isFinite(x); }
+  function getJSON(p) {
+    return fetch(p + '?t=' + Date.now(), { cache: 'no-store' }).then(function (r) {
+      if (!r.ok) throw new Error(p + ' ' + r.status);
+      return r.json();
+    });
+  }
+
+  /* ---------- Moteur : fonction pure, testable ---------- */
+  function calcMacroRegime(inp) {
+    var vix = num(inp.vix) ? inp.vix : 20;
+    var spx = num(inp.spx) ? inp.spx : 0;
+    var ndx = num(inp.ndx) ? inp.ndx : 0;
+    var copper = num(inp.copper) ? inp.copper : 0;
+    var gold = num(inp.gold) ? inp.gold : 0;
+    var wti = num(inp.wti) ? inp.wti : 0;
+    var dxy = num(inp.dxy) ? inp.dxy : 0;
+    var us10 = num(inp.us10y) ? inp.us10y : null;
+    var us2 = num(inp.us2y) ? inp.us2y : null;
+    var hy = num(inp.hy) ? inp.hy : null;
+
+    var vixScore = lin(vix, 35, 12);
+    var mom = (spx + ndx) / 2;
+    var momScore = lin(mom, -3, 3);
+    var vol = 0.6 * vixScore + 0.4 * momScore;
+
+    var cg = ((1 + copper / 100) / (1 + gold / 100) - 1) * 100;
+    var cgScore = lin(cg, -3, 3);
+    var wtiScore = lin(wti, -3, 3);
+    var growth = 0.65 * cgScore + 0.35 * wtiScore;
+
+    var slope = (us10 !== null && us2 !== null) ? (us10 - us2) * 100 : null;
+    var slopeScore = slope === null ? 50 : lin(slope, -50, 150);
+    var hyScore = hy === null ? 50 : lin(hy, 6.0, 2.5);
+    var rates = 0.5 * slopeScore + 0.5 * hyScore;
+
+    var strength = lin(dxy, -1, 1);
+    var breadth = num(inp.usdUpRatio) ? inp.usdUpRatio : 0.5;
+    var dollar = 0.6 * (100 - strength) + 0.4 * (100 - breadth * 100);
+
+    var score = 0.30 * vol + 0.25 * growth + 0.25 * rates + 0.20 * dollar;
+    var regime = score > 60 ? 'RISK-ON' : (score < 40 ? 'RISK-OFF' : 'NEUTRE');
+    var commoUp = ((copper + wti) / 2) > 0;
+    var curveUp = slope !== null && slope > 0;
+    var reflation = commoUp && curveUp;
+    var stagflation = commoUp && !curveUp && mom < 0;
+
+    return {
+      score: round(score, 1),
+      regime: regime,
+      pillars: {
+        vol: round(vol, 1), growth: round(growth, 1),
+        rates: round(rates, 1), dollar: round(dollar, 1)
+      },
+      slope: slope === null ? null : round(slope, 1),
+      cg: round(cg, 2),
+      reflation: reflation,
+      stagflation: stagflation,
+      inputs: { vix: vix, spx: spx, ndx: ndx, copper: copper, gold: gold, wti: wti, dxy: dxy, us10y: us10, us2y: us2, hy: hy }
+    };
+  }
+  window.AxiomRegime = { calc: calcMacroRegime, last: null };
+
+  function quotesMap(list) { var o = {}; (list || []).forEach(function (q) { o[q.id] = q; }); return o; }
+  function chg(id) { var q = state.quotes[id]; return q && num(q.change_pct) ? q.change_pct : 0; }
+  function last(id) { var q = state.quotes[id]; return q && num(q.last) ? q.last : null; }
+
+  function compute() {
+    var majors = ['eurusd', 'gbpusd', 'usdjpy', 'usdchf', 'usdcad', 'audusd', 'nzdusd'];
+    var up = 0, n = 0;
+    majors.forEach(function (id) {
+      var c = chg(id);
+      if (state.quotes[id]) {
+        n++;
+        var usdUp = id === 'usdjpy' || id === 'usdchf' || id === 'usdcad' ? c > 0 : c < 0;
+        if (usdUp) up++;
+      }
+    });
+    var u10 = last('us10y') !== null ? last('us10y') : (state.u10 && state.u10.points ? state.u10.points[state.u10.points.length - 1][1] : null);
+    var u2 = last('us2y') !== null ? last('us2y') : (state.u2 && state.u2.points ? state.u2.points[state.u2.points.length - 1][1] : null);
+    state.reg = calcMacroRegime({
+      vix: last('vix'), spx: chg('spx'), ndx: chg('ndx'),
+      copper: chg('copper'), gold: chg('xau'), wti: chg('wti'), dxy: chg('dxy'),
+      us10y: u10, us2y: u2, hy: state.hy, usdUpRatio: n ? up / n : 0.5
+    });
+    window.AxiomRegime.last = state.reg;
+    return state.reg;
+  }
+
+  /* ---------- Formatage ---------- */
+  function f(v, id) {
+    if (!num(v)) return '—';
+    if (id === 'us10y' || id === 'us2y' || id === 'bund10y') return v.toFixed(2) + '%';
+    if (id === 'xau') return v.toLocaleString('fr-FR', { maximumFractionDigits: 2 }) + ' $';
+    if (id === 'spx' || id === 'ndx' || id === 'dji') return v.toLocaleString('fr-FR', { maximumFractionDigits: 2 });
+    if (id === 'vix' || id === 'copper' || id === 'wti') return v.toFixed(2);
+    if (id === 'dxy') return v.toFixed(2);
+    return v.toFixed(4);
+  }
+  function pct(v) { return num(v) ? (v > 0 ? '+' : '') + v.toFixed(2) + '%' : '—'; }
+  function cls(v) { return num(v) && v < 0 ? 'dn' : 'up'; }
+
+  /* ---------- Squelette 3 zones ---------- */
+  function el(tag, cls, html) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (html !== undefined) n.innerHTML = html;
+    return n;
+  }
+
+  function buildLayout() {
+    var view = document.getElementById('v-synthese');
+    if (!view || view.querySelector('.ax-syn')) return;
+    var hero = view.querySelector('.hero');
+    var grid4 = view.querySelector('.grid4');
+    var oldPanel = view.querySelector('.panel');
+
+    var syn = el('div', 'ax-syn');
+    var left = el('div', 'ax-col ax-left');
+    var mid = el('div', 'ax-col ax-mid');
+    var right = el('div', 'ax-col ax-right');
+    syn.appendChild(left); syn.appendChild(mid); syn.appendChild(right);
+    if (hero && hero.parentNode) hero.parentNode.insertBefore(syn, hero.nextSibling);
+    else view.insertBefore(syn, view.firstChild);
+
+    var regime = el('section', 'panel ax-regime');
+    regime.innerHTML = '<div class="ph"><h2>Régime macro<span>moteur déterministe · 4 piliers</span></h2><div class="sp"></div><div class="meta" id="axRegAsOf">calcul…</div></div>' +
+      '<div class="ax-reg-body">' +
+        '<div class="ax-reg-badge ax-neutral" id="axRegBadge">CALCUL…</div>' +
+        '<div class="ax-score-row"><div class="ax-score" id="axRegScore">—</div><div class="ax-score-lab">score<br><span>0–100</span></div></div>' +
+        '<div class="ax-gauge"><i id="axRegFill" style="width:0%"></i><u style="left:40%"></u><u style="left:60%"></u></div>' +
+        '<div class="ax-pillars" id="axPillars">' +
+          pillar('vol', 'Volatilité', '30%') + pillar('growth', 'Croissance', '25%') +
+          pillar('rates', 'Taux', '25%') + pillar('dollar', 'Dollar / Liquidité', '20%') +
+        '</div>' +
+        '<div class="ax-reg-note" id="axRegNote">Lecture des séries…</div>' +
+      '</div>';
+    left.appendChild(regime);
+
+    var sess = el('section', 'panel ax-sessions');
+    sess.innerHTML = '<div class="ph"><h2>Sessions<span>horloge locale + UTC</span></h2><div class="sp"></div><div class="meta" id="axClock">—</div></div><div class="ax-sess-body" id="axSessBody"></div>';
+    left.appendChild(sess);
+
+    if (grid4) left.appendChild(grid4);
+
+    var hub = el('section', 'panel ax-hub');
+    hub.innerHTML = '<div class="ph"><h2>Hub géopolitique<span>globe 3D · différentiels</span></h2><div class="sp"></div><div class="meta" id="axHubNote">glisser pour tourner</div></div>' +
+      '<div class="ax-globe-stage" id="axGlobeStage"></div>' +
+      '<div class="ax-diff" id="axDiff"></div>';
+    mid.appendChild(hub);
+
+    var matrix = el('section', 'panel ax-matrix');
+    matrix.innerHTML = '<div class="ph"><h2>Matrice cross-asset<span>taux · devises · matières premières · actions</span></h2><div class="sp"></div><div class="meta" id="axMxAsOf">—</div></div><div id="axMxBody"></div>';
+    right.appendChild(matrix);
+
+    if (oldPanel && oldPanel !== regime && oldPanel !== sess && oldPanel !== hub && oldPanel !== matrix) oldPanel.style.display = 'none';
+    return syn;
+  }
+
+  function pillar(key, label, weight) {
+    return '<div class="ax-pillar" data-p="' + key + '">' +
+      '<div class="ax-pl-top"><span>' + label + '</span><b><i id="axPv-' + key + '">—</i> · ' + weight + '</b></div>' +
+      '<div class="ax-track"><i id="axPf-' + key + '" style="width:0%"></i></div></div>';
+  }
+
+  /* ---------- Rendu régime ---------- */
+  function renderRegime() {
+    var r = state.reg; if (!r) return;
+    var badge = document.getElementById('axRegBadge');
+    var fill = document.getElementById('axRegFill');
+    var scoreEl = document.getElementById('axRegScore');
+    if (!badge) return;
+    var label = r.regime === 'RISK-ON' ? 'RISK-ON / EXPANSION' : (r.regime === 'RISK-OFF' ? 'RISK-OFF / DÉFENSIF' : 'NEUTRE / TRANSITION');
+    badge.textContent = label;
+    badge.className = 'ax-reg-badge ' + (r.regime === 'RISK-ON' ? 'ax-on' : (r.regime === 'RISK-OFF' ? 'ax-off' : 'ax-neutral'));
+    if (scoreEl) scoreEl.textContent = String(r.score);
+    if (fill) fill.style.width = clamp(r.score, 0, 100) + '%';
+    ['vol', 'growth', 'rates', 'dollar'].forEach(function (k) {
+      var v = document.getElementById('axPv-' + k), b = document.getElementById('axPf-' + k);
+      if (v) v.textContent = String(r.pillars[k]);
+      if (b) b.style.width = clamp(r.pillars[k], 0, 100) + '%';
+    });
+    var note = document.getElementById('axRegNote');
+    var flags = [];
+    if (r.reflation) flags.push('Biais reflation');
+    if (r.stagflation) flags.push('Risque stagflation');
+    if (note) note.innerHTML = 'VIX ' + r.inputs.vix.toFixed(2) + ' · S&P ' + pct(r.inputs.spx) + ' · Nasdaq ' + pct(r.inputs.ndx) +
+      ' · Cu/Au ' + pct(r.cg) + ' · pente ' + (r.slope === null ? 'n/d' : (r.slope > 0 ? '+' : '') + r.slope + ' pb') +
+      (flags.length ? ' · <b>' + flags.join(' · ') + '</b>' : '');
+    var asof = document.getElementById('axRegAsOf');
+    var q = state.quotes.vix;
+    if (asof) asof.textContent = 'as of ' + (q ? String(q.as_of).replace('T', ' ').slice(0, 16) : '—') + ' UTC';
+  }
+
+  /* ---------- Sessions ---------- */
+  function renderSessions() {
+    var body = document.getElementById('axSessBody'); if (!body) return;
+    var now = new Date();
+    var m = now.getUTCHours() * 60 + now.getUTCMinutes();
+    function open(a, b) { return a < b ? (m >= a && m < b) : (m >= a || m < b); }
+    var defs = [
+      ['Tokyo', 0, 540], ['Londres', 480, 1020], ['New York', 870, 1260]
+    ];
+    var local = now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    var utc = String(now.getUTCHours()).padStart(2, '0') + ':' + String(now.getUTCMinutes()).padStart(2, '0');
+    body.innerHTML = defs.map(function (d) {
+      var o = open(d[1], d[2]);
+      return '<div class="ax-sess"><span class="ax-sess-name">' + d[0] + '</span><span class="ax-sess-h">' + String(Math.floor(d[1] / 60)).padStart(2, '0') + ':00–' + String(Math.floor(d[2] / 60)).padStart(2, '0') + ':00 UTC</span><span class="ax-sess-st ' + (o ? 'ax-open' : 'ax-closed') + '">' + (o ? 'OUVERTE' : 'FERMÉE') + '</span></div>';
+    }).join('');
+    var c = document.getElementById('axClock');
+    if (c) c.textContent = local + ' locale · ' + utc + ' UTC';
+  }
+
+  /* ---------- Matrice ---------- */
+  function group(title, ids, extra) {
+    var rows = ids.map(function (id) {
+      var q = state.quotes[id];
+      if (!q) return '';
+      return '<div class="ax-mx-row"><span class="ax-mx-l">' + q.label + '</span><b>' + f(q.last, id) + '</b><span class="' + cls(q.change_pct) + '">' + pct(q.change_pct) + '</span></div>';
+    }).join('');
+    return '<div class="ax-mx-group"><div class="ax-mx-h">' + title + '</div>' + rows + (extra || '') + '</div>';
+  }
+
+  function renderMatrix() {
+    var body = document.getElementById('axMxBody'); if (!body) return;
+    var u10 = last('us10y'), u2 = last('us2y'), bund = last('bund10y');
+    var slope = (num(u10) && num(u2)) ? (u10 - u2) * 100 : null;
+    var usBund = (num(u10) && num(bund)) ? (u10 - bund) * 100 : null;
+    var tax = '<div class="ax-spread"><span>US 2s10s</span><b class="' + (slope >= 0 ? 'up' : 'dn') + '">' + (slope === null ? '—' : (slope > 0 ? '+' : '') + slope.toFixed(1) + ' pb') + '</b></div>' +
+      '<div class="ax-spread"><span>US 10Y − Bund</span><b>' + (usBund === null ? '—' : (usBund > 0 ? '+' : '') + usBund.toFixed(1) + ' pb') + '</b></div>';
+    var gold = last('xau'), cu = last('copper');
+    var ratio = (num(gold) && num(cu)) ? (cu / gold * 1000) : null;
+    var comd = '<div class="ax-spread"><span>Cuivre / Or ×1000</span><b>' + (ratio === null ? '—' : ratio.toFixed(2)) + '</b></div>';
+    body.innerHTML =
+      group('Taux souverains', ['us10y', 'us2y', 'bund10y'], tax) +
+      group('Devises G10', ['eurusd', 'gbpusd', 'usdjpy', 'usdchf', 'usdcad', 'audusd', 'nzdusd', 'dxy']) +
+      group('Énergie & métaux', ['wti', 'xau', 'copper'], comd) +
+      group('Actions & volatilité', ['spx', 'ndx', 'dji', 'vix']);
+    var a = document.getElementById('axMxAsOf');
+    if (a) a.textContent = 'as of ' + String((state.quotes.us10y || {}).as_of || '').replace('T', ' ').slice(0, 16) + ' UTC';
+  }
+
+  function renderDiff() {
+    var d = document.getElementById('axDiff'); if (!d) return;
+    var u10 = last('us10y'), u2 = last('us2y'), bund = last('bund10y');
+    var slope = (num(u10) && num(u2)) ? (u10 - u2) * 100 : null;
+    var usBund = (num(u10) && num(bund)) ? (u10 - bund) * 100 : null;
+    d.innerHTML =
+      '<div><span>2s10s US</span><b>' + (slope === null ? '—' : (slope > 0 ? '+' : '') + slope.toFixed(1) + ' pb') + '</b></div>' +
+      '<div><span>10Y US − Bund</span><b>' + (usBund === null ? '—' : (usBund > 0 ? '+' : '') + usBund.toFixed(1) + ' pb') + '</b></div>' +
+      '<div><span>DXY</span><b>' + (num(last('dxy')) ? last('dxy').toFixed(2) : '—') + '</b></div>';
+  }
+
+  /* ---------- Globe 3D compact ---------- */
+  function mountGlobe() {
+    var stage = document.getElementById('axGlobeStage');
+    if (!stage || stage.getAttribute('data-init') === '1') return;
+    stage.setAttribute('data-init', '1');
+    function fail() { stage.innerHTML = '<div class="ax-gl-fallback">Globe indisponible<br><small>three.js non chargé</small></div>'; }
+    loadThree().then(function (T) {
+      var canvas = document.createElement('canvas');
+      canvas.className = 'ax-globe2';
+      stage.appendChild(canvas);
+      var renderer = new T.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      var scene = new T.Scene();
+      var cam = new T.PerspectiveCamera(40, 1, 0.1, 100);
+      cam.position.set(0, 0, 3.2);
+      var root = new T.Group(); scene.add(root);
+      scene.add(new T.AmbientLight(0x2a3f5f, 1.2));
+      var key = new T.DirectionalLight(0xa8ccff, 0.75); key.position.set(-2, 1.2, 2.2); scene.add(key);
+      var tex = new T.TextureLoader().load('assets/globe/earth-night.jpg');
+      if ('colorSpace' in tex) tex.colorSpace = T.SRGBColorSpace;
+      var earth = new T.Mesh(new T.SphereGeometry(1, 64, 64), new T.MeshPhongMaterial({ color: 0x0a121c, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 1.25, specular: 0x16324f, shininess: 18 }));
+      root.add(earth);
+      var halo = new T.Mesh(new T.SphereGeometry(1.035, 48, 48), new T.MeshBasicMaterial({ color: 0x4cc9ff, transparent: true, opacity: 0.12, side: T.BackSide }));
+      root.add(halo);
+      var ring = new T.Mesh(new T.RingGeometry(1.16, 1.17, 128), new T.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.22, side: T.DoubleSide }));
+      ring.rotation.x = Math.PI / 2; root.add(ring);
+      var starGeo = new T.BufferGeometry();
+      var pos = [];
+      for (var i = 0; i < 900; i++) {
+        var r = 8 + Math.random() * 14, th = Math.random() * Math.PI * 2, ph = Math.acos(2 * Math.random() - 1);
+        pos.push(r * Math.sin(ph) * Math.cos(th), r * Math.cos(ph), r * Math.sin(ph) * Math.sin(th));
+      }
+      starGeo.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+      scene.add(new T.Points(starGeo, new T.PointsMaterial({ color: 0x9fd4ff, size: 0.035, transparent: true, opacity: 0.7 })));
+      var markers = [];
+      Object.keys(CITIES).forEach(function (k) {
+        var c = CITIES[k], phi = (90 - c.lat) * Math.PI / 180, theta = (c.lon + 180) * Math.PI / 180;
+        var p = new T.Vector3(-Math.sin(phi) * Math.cos(theta), Math.cos(phi), Math.sin(phi) * Math.sin(theta));
+        var dot = new T.Mesh(new T.SphereGeometry(0.018, 10, 10), new T.MeshBasicMaterial({ color: 0x38f5c8 }));
+        dot.position.copy(p.multiplyScalar(1.01));
+        dot.userData.city = k; root.add(dot); markers.push(dot);
+      });
+      var dragging = false, lx = 0, ly = 0, vx = 0.0016;
+      canvas.addEventListener('pointerdown', function (e) { dragging = true; lx = e.clientX; ly = e.clientY; canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId); });
+      canvas.addEventListener('pointerup', function () { dragging = false; });
+      canvas.addEventListener('pointermove', function (e) {
+        if (!dragging) return;
+        root.rotation.y += (e.clientX - lx) * 0.006;
+        root.rotation.x = clamp(root.rotation.x + (e.clientY - ly) * 0.004, -0.9, 0.9);
+        lx = e.clientX; ly = e.clientY;
+      });
+      function fit() {
+        var w = stage.clientWidth || 320, h = stage.clientHeight || 320;
+        renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
+      }
+      fit(); window.addEventListener('resize', fit);
+      var ray = new T.Raycaster(), mouse = new T.Vector2();
+      canvas.addEventListener('click', function (e) {
+        var r = canvas.getBoundingClientRect();
+        mouse.x = ((e.clientX - r.left) / r.width) * 2 - 1;
+        mouse.y = -((e.clientY - r.top) / r.height) * 2 + 1;
+        ray.setFromCamera(mouse, cam);
+        var hit = ray.intersectObjects(markers)[0];
+        var note = document.getElementById('axHubNote');
+        if (hit && note) {
+          var k = hit.object.userData.city;
+          var now = new Date().toLocaleTimeString('fr-FR', { timeZone: { NY: 'America/New_York', LON: 'Europe/London', FRA: 'Europe/Berlin', TYO: 'Asia/Tokyo', SGP: 'Asia/Singapore', ZRH: 'Europe/Zurich', SYD: 'Australia/Sydney', HKG: 'Asia/Hong_Kong' }[k], hour: '2-digit', minute: '2-digit' });
+          var extra = '';
+          var u10 = last('us10y'), bund = last('bund10y');
+          if (k === 'FRA' && num(u10) && num(bund)) extra = ' · US 10Y − Bund ' + ((u10 - bund) * 100).toFixed(0) + ' pb';
+          note.textContent = CITIES[k].nom + ' · ' + now + extra;
+        }
+      });
+      var visible = true;
+      if ('IntersectionObserver' in window) {
+        new IntersectionObserver(function (es) { visible = es[0].isIntersecting; }).observe(stage);
+      }
+      function loop() {
+        requestAnimationFrame(loop);
+        if (!visible) return;
+        if (!dragging) root.rotation.y += vx;
+        renderer.render(scene, cam);
+      }
+      loop();
+      window.AxiomMotion = window.AxiomMotion || {};
+      window.AxiomMotion.globe2 = 1;
+    }).catch(fail);
+  }
+
+  function loadThree() {
+    return new Promise(function (resolve, reject) {
+      if (window.THREE) return resolve(window.THREE);
+      var s = document.createElement('script');
+      s.src = 'assets/three.min.js?v=14'; s.async = true;
+      s.onload = function () { window.THREE ? resolve(window.THREE) : reject(); };
+      s.onerror = reject;
+      document.head.appendChild(s);
+    });
+  }
+
+  /* ---------- Routage par hash ---------- */
+  var SLUG = { 'v-synthese': 'synthese', 'v-vol': 'volatilite', 'v-cot': 'cot', 'v-rates': 'taux', 'v-banks': 'banques', 'v-season': 'saisonnalite', 'v-force': 'force', 'v-calendar': 'calendrier', 'v-countries': 'economies', 'v-news': 'actualites', 'v-world': 'monde' };
+  var ID = {}; Object.keys(SLUG).forEach(function (k) { ID[SLUG[k]] = k; });
+
+  function activate(id) {
+    if (!document.getElementById(id)) return;
+    var views = document.querySelectorAll('.view');
+    for (var i = 0; i < views.length; i++) views[i].classList.toggle('on', views[i].id === id);
+    var links = document.querySelectorAll('.nav a, .mnav a');
+    for (var j = 0; j < links.length; j++) links[j].classList.toggle('on', links[j].getAttribute('data-v') === id);
+    var sc = document.querySelector('main') || document.scrollingElement;
+    if (sc) sc.scrollTop = 0;
+  }
+  function currentId() {
+    var h = (location.hash || '').replace('#', '');
+    if (!h) return null;
+    if (ID[h]) return ID[h];
+    if (document.getElementById(h)) return h;
+    return null;
+  }
+  function syncHash(id) {
+    var slug = SLUG[id] || id;
+    if (history.replaceState) history.replaceState(null, '', '#' + slug);
+    else location.hash = slug;
+  }
+
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest ? e.target.closest('a[data-v]') : null;
+    if (a) setTimeout(function () { syncHash(a.getAttribute('data-v')); }, 0);
+  }, true);
+  window.addEventListener('hashchange', function () {
+    var id = currentId(); if (id) activate(id);
+  });
+
+  /* ---------- Boot ---------- */
+  function boot() {
+    if (!document.getElementById('v-synthese')) return;
+    buildLayout();
+    renderSessions();
+    setInterval(renderSessions, 60000);
+
+    var id = currentId();
+    if (id) activate(id); else syncHash('v-synthese');
+
+    Promise.all([
+      getJSON('data/quotes.json').then(function (d) { return d.quotes || []; }).catch(function () { return []; }),
+      getJSON('data/us_2y.json').catch(function () { return null; }),
+      getJSON('data/us_10y.json').catch(function () { return null; }),
+      getJSON('data/hy_spread.json').catch(function () { return null; })
+    ]).then(function (arr) {
+      state.quotes = quotesMap(arr[0]);
+      state.u2 = arr[1]; state.u10 = arr[2];
+      var hy = arr[3];
+      if (hy && hy.points && hy.points.length) state.hy = hy.points[hy.points.length - 1][1];
+      compute();
+      renderRegime(); renderMatrix(); renderDiff();
+      state.ready = true;
+      window.AxiomRegime.state = state;
+    });
+
+    var stage = document.getElementById('axGlobeStage');
+    if (stage && 'IntersectionObserver' in window) {
+      var seen = false;
+      new IntersectionObserver(function (es) {
+        if (es[0].isIntersecting && !seen) { seen = true; mountGlobe(); }
+      }, { rootMargin: '200px' }).observe(stage);
+    } else mountGlobe();
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
 })();
