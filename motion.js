@@ -1223,6 +1223,7 @@
   else boot();
 })();
 
+
 /* ===== AXIOM v24 - donnees locales, zero CORS, zero valeur inventee ===== */
 (function () {
   if (window.__axV24) return; window.__axV24 = 1;
@@ -1243,9 +1244,7 @@
           });
         }
         if (u.indexOf('finance.yahoo.com/v8/finance/chart/') > -1) {
-          var sym = decodeURIComponent(u.split('/chart/')[1].split('?')[0]);
-          var file = 'data/chart/' + sym.replace(/[^A-Za-z0-9]/g, '_') + '.json?t=' + Date.now();
-          return orig(file, { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : { chart: { result: [] } }; }).catch(function () { return { chart: { result: [] } }; });
+          return Promise.resolve({ chart: { result: [] } });
         }
       } catch (e) {}
       return orig(input, init);
